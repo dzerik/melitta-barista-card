@@ -67,7 +67,7 @@ import {
 import { buildBrandBadge } from "./brand-badge";
 import { renderDrinkIcon } from "./drink-icon";
 import { normalizeCupStyle } from "./glass-model";
-import { freestylePreviewSpec } from "./freestyle-preview";
+import { brewEventIcon, freestylePreviewSpec } from "./freestyle-preview";
 import * as api from "./api";
 import {
   parseDirectKeyData,
@@ -120,6 +120,8 @@ export class MelittaBaristaCard extends LitElement {
 
   // Derived (non-reactive) device info
   private _detectedName: string | null = null;
+  private _brewEventId: string | null = null;
+  private _activeBrew: { started: string; name: string; icon: ReturnType<typeof brewEventIcon> } | null = null;
   private _trackedIds: string[] = [];
   private _trackedPrefix: string | null = null;
 
@@ -202,6 +204,8 @@ export class MelittaBaristaCard extends LitElement {
       scale: normalizeScale(config.scale),
       cup_style: normalizeCupStyle(config.cup_style),
     };
+    this._activeBrew = null;
+    this._brewEventId = null;
     this._resolvedPrefix = null;
     this._detectedName = null;
     this._trackedIds = [];
@@ -247,6 +251,9 @@ export class MelittaBaristaCard extends LitElement {
     if (!oldHass) return true;
     if (oldHass.locale?.language !== this.hass.locale?.language) return true;
     if (this._trackedIds.length === 0) return true;
+    if (this._brewEventId && oldHass.states[this._brewEventId] !== this.hass.states[this._brewEventId]) {
+      return true;
+    }
     // Only hass changed: re-render only when one of our entities changed.
     return this._trackedIds.some(
       (id) => oldHass.states[id] !== this.hass.states[id],
@@ -275,6 +282,7 @@ export class MelittaBaristaCard extends LitElement {
       this._trackedIds = this._buildTrackedIds(prefix);
     }
     this._updateContractBridge(prefix);
+    this._updateActiveBrew();
     if (this._editDk && (this._editDk.prefix !== prefix ||
         this._editDk.entryId !== this.hass.states[`sensor.${prefix}_connection`]?.attributes.entry_id)) {
       this._closeEditDialog();
@@ -392,6 +400,7 @@ export class MelittaBaristaCard extends LitElement {
     return [
       ...["state", "activity", "progress", "action_required", "connection", "total_cups"]
         .map((s) => `sensor.${prefix}_${s}`),
+      `event.${prefix}_machine_event`,
       `select.${prefix}_recipe`,
       `select.${prefix}_freestyle_milk_mode_1`,
       `select.${prefix}_freestyle_milk_mode_2`,
@@ -437,6 +446,44 @@ export class MelittaBaristaCard extends LitElement {
   private _selectedRecipe(): string | null {
     const s = this._recipeEntity()?.state;
     return s && s !== "unknown" && s !== "unavailable" ? s : null;
+  }
+
+  private _findBrewEvent(prefix: string): string | null {
+    const conventional = `event.${prefix}_machine_event`;
+    const registry = (this.hass as HomeAssistant & {
+      entities?: Record<string, { device_id?: string }>;
+    }).entities;
+    const device = registry?.[`sensor.${prefix}_state`]?.device_id;
+    if (!registry || !device) return conventional;
+    const belongsToMachine = (id: string) => registry[id]?.device_id === device
+      && this.hass.states[id]?.attributes.event_types?.includes("brew_started");
+    if (this._brewEventId && belongsToMachine(this._brewEventId)) return this._brewEventId;
+    if (belongsToMachine(conventional)) return conventional;
+    // HA can localize or rename event entity IDs independently of the sensors.
+    return Object.keys(registry).find(id => id.startsWith("event.") && belongsToMachine(id))
+      ?? (registry[conventional]?.device_id ? null : conventional);
+  }
+
+  private _updateActiveBrew(): void {
+    const state = this._entity("sensor", "state");
+    if (!state || !(this._tokens?.is_brewing ?? (state.state === "Brewing"))) {
+      this._activeBrew = null;
+      return;
+    }
+    // last_changed stays constant across progress and prompt updates, and
+    // changes when the machine leaves PRODUCT and starts another drink.
+    const started = state.last_changed;
+    if (started !== this._activeBrew?.started) this._activeBrew = null;
+    this._brewEventId = this._findBrewEvent(this._getPrefix()!);
+    const event = this._brewEventId ? this.hass.states[this._brewEventId] : undefined;
+    if (event?.attributes.event_type !== "brew_started") return;
+    const { recipe_name, source, restored } = event.attributes;
+    // HA publishes the event and state separately for the same BLE frame.
+    // The event timestamp is serialized to milliseconds.
+    const age = Date.parse(event.state) - Date.parse(started);
+    this._activeBrew = source === "ha" && !restored && Number.isFinite(age)
+      && age >= -1000 && typeof recipe_name === "string" && recipe_name.trim()
+      ? { started, name: recipe_name, icon: brewEventIcon(event.attributes.components) } : null;
   }
 
   private _selectRecipe(option: string): void {
@@ -703,8 +750,10 @@ export class MelittaBaristaCard extends LitElement {
       ${this._config.show_status && !st.isBrewing ? renderStatus(st) : nothing}
 
       ${st.isBrewing
-        ? renderBrewingView(this._selectedRecipe(), st, () => this._cancelBrew(),
-            (name, size, uid) => this._renderRecipeIcon(name, size, uid))
+        ? renderBrewingView(this._activeBrew?.name ?? null, st, () => this._cancelBrew(),
+            (name, size, uid) => this._activeBrew?.icon
+              ? renderDrinkIcon(this._activeBrew.icon, size, uid, this._config.cup_style, name)
+              : this._renderRecipeIcon(name, size, uid))
         : nothing}
 
       ${!st.isBrewing && this._config.show_profiles && st.isReady
