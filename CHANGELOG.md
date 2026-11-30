@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [2.14.1-beta.1] — 2026-11-30 (beta)
+
+### Fixed
+
+- Show the drink named by the current machine's brew-start event. Use its reported ingredients for the active cup in both Classic and Dimensional glass styles (#12).
+- Show a localized brewing label and a neutral icon for starts with no confirmed drink name, including front-panel starts. Ignore restored events and names left over from earlier brews.
+- Pair with integration **0.96.1b3** for the configured drink name when a Melitta DirectKey slot holds a different recipe.
+
 ## [2.14.0] — 2026-11-23
 
 ### Added

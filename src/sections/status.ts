@@ -104,7 +104,9 @@ export function renderBrewingView(
   return html`
     <div class="brewing-view">
       <div class="brewing-icon-wrap">
-        ${(renderIcon ?? coffeeIconSvg)(recipeName || "Espresso", 64, "brew-active")}
+        ${recipeName
+          ? (renderIcon ?? coffeeIconSvg)(recipeName, 64, "brew-active")
+          : html`<ha-icon icon="mdi:coffee-maker"></ha-icon>`}
       </div>
       <div class="brewing-info">
         <span class="brewing-recipe">${recipeName || localize("state.brewing")}</span>

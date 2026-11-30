@@ -1,6 +1,6 @@
 import { FREESTYLE_INTENSITIES, FREESTYLE_SHOTS } from "./const";
 import type { IconSpec, IconSpecLayer } from "./icons";
-import { displayedMilkMode, type RecipeComponents } from "./recipe";
+import { defaultComponent2, displayedMilkMode, type ComponentSpec, type RecipeComponents } from "./recipe";
 
 const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 
@@ -52,4 +52,17 @@ export function freestylePreviewSpec(recipe: RecipeComponents): IconSpec | null 
     foam: foamMl > 0 ? { role: "milk_foam", ml: foamMl, fraction: round2(foamMl / total) } : null,
     steam: components.some(c => c.process === "coffee" && c.temperature !== "cold"),
   };
+}
+
+/** Use the components captured at brew start, including the active profile's quantities. */
+export function brewEventIcon(components: unknown): IconSpec | null {
+  if (!Array.isArray(components) || !components.length || components.length > 2) return null;
+  const parsed: ComponentSpec[] = [];
+  for (const component of components) {
+    if (!component || !["coffee", "milk", "water", "none"].includes(component.process)
+        || !Number.isFinite(component.portion_ml) || component.portion_ml < 0
+        || (component.process === "milk" && component.milk_mode === null)) return null;
+    parsed.push(component);
+  }
+  return freestylePreviewSpec({ c1: parsed[0], c2: parsed[1] ?? defaultComponent2() });
 }
