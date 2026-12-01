@@ -97,6 +97,8 @@
     "temp": "Temp.",
     "temperature": "Temperatura",
     "shots": "Shoti",
+    "cup_size": "Prostornina skodelice",
+    "actual_volume": "Prostornina napitka · {value}",
     "portion_value": "{value} ml",
     "brew_named": "Pripravi {name}"
   },

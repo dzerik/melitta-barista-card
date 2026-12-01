@@ -97,6 +97,8 @@
     "temp": "Temp.",
     "temperature": "Temperatura",
     "shots": "Shoty",
+    "cup_size": "Pojemność filiżanki",
+    "actual_volume": "Objętość napoju · {value}",
     "portion_value": "{value} ml",
     "brew_named": "Zaparz {name}"
   },

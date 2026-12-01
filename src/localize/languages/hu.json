@@ -97,6 +97,8 @@
     "temp": "Hőm.",
     "temperature": "Hőmérséklet",
     "shots": "Shot",
+    "cup_size": "Csészeméret",
+    "actual_volume": "Italmennyiség · {value}",
     "portion_value": "{value} ml",
     "brew_named": "{name} főzése"
   },

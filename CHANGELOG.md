@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [2.15.0-beta.1] — 2026-12-01 (beta)
+
+### Added
+
+- Choose a cup size in Freestyle to scale the active ingredients together. The ingredient controls and live glass show the amounts that will be sent to the machine after applying its portion limits and steps.
+
 ## [2.14.1-beta.1] — 2026-11-30 (beta)
 
 ### Fixed

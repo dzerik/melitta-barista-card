@@ -97,6 +97,8 @@
     "temp": "Lämpö",
     "temperature": "Lämpötila",
     "shots": "Shotit",
+    "cup_size": "Kupin koko",
+    "actual_volume": "Juoman määrä · {value}",
     "portion_value": "{value} ml",
     "brew_named": "Valmista {name}"
   },

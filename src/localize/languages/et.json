@@ -97,6 +97,8 @@
     "temp": "Temp.",
     "temperature": "Temperatuur",
     "shots": "Shotid",
+    "cup_size": "Tassi maht",
+    "actual_volume": "Joogi kogus · {value}",
     "portion_value": "{value} ml",
     "brew_named": "Valmista {name}"
   },

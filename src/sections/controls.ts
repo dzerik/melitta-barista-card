@@ -57,6 +57,7 @@ export function renderPortion(
         <span class="portion-value">${valueLabel}</span>
       </div>
       <input type="range" class="portion-slider"
+        aria-label=${label} aria-valuetext=${valueLabel} ?disabled=${disabled}
         min=${min} max=${max} step=${step} .value=${String(value)}
         @input=${(e: Event) => onChange(parseInt((e.target as HTMLInputElement).value) || 0)} />
     </div>

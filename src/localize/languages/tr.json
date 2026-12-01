@@ -97,6 +97,8 @@
     "temp": "Sıc.",
     "temperature": "Sıcaklık",
     "shots": "Shot",
+    "cup_size": "Fincan hacmi",
+    "actual_volume": "İçecek hacmi · {value}",
     "portion_value": "{value} ml",
     "brew_named": "{name} demle"
   },

@@ -22,6 +22,10 @@ function card(recipe = defaultRecipe()) {
   const c = new MelittaBaristaCard() as unknown as {
     _fsRecipe: RecipeComponents;
     _fsName: string;
+    _contract: unknown;
+    _resolvedPrefix: string;
+    hass: { callService: ReturnType<typeof vi.fn> };
+    _brewFreestyle(): void;
     _updateFs(comp: "c1" | "c2", patch: Partial<RecipeComponents["c1"]>): void;
     _renderFreestyle(): unknown;
   };
@@ -31,6 +35,109 @@ function card(recipe = defaultRecipe()) {
 
 const roles = (html: string) => [...html.matchAll(/class="mbc-coffee-layer"\s+data-role="([^"]+)"/g)].map(m => m[1]);
 const volume = (html: string) => /<output\s+class="freestyle-volume"[^>]*>([\s\S]*?)<\/output>/.exec(html)?.[1].trim();
+
+function cupSlider(template: unknown): ((event: Event) => void) | undefined {
+  if (!template || typeof template !== "object") return;
+  const { strings, values } = template as { strings?: readonly string[]; values?: unknown[] };
+  if (!strings || !values) return;
+  const handler = strings.findIndex(s => s.endsWith("@input="));
+  if (handler >= 0 && values.includes("Cup size")) return values[handler] as (event: Event) => void;
+  return values.map(cupSlider).find(Boolean);
+}
+
+function changeCup(c: ReturnType<typeof card>, ml: number) {
+  const change = cupSlider(c._renderFreestyle());
+  expect(change, "cup size slider").toBeTypeOf("function");
+  change!({ target: { value: String(ml) } } as unknown as Event);
+}
+
+describe("Freestyle cup size", () => {
+  function milkCoffee() {
+    const recipe = defaultRecipe();
+    recipe.c2 = { ...recipe.c2, process: "milk", portion_ml: 80, milk_mode: "milk_froth" };
+    const c = card(recipe);
+    c._resolvedPrefix = "barista";
+    c.hass = { callService: vi.fn() };
+    return c;
+  }
+
+  it("uses the displayed portions and dispense order in the existing brew service", () => {
+    const c = milkCoffee();
+    changeCup(c, 180);
+    const html = markup(c._renderFreestyle());
+    expect(volume(html)).toContain("180 ml");
+    expect(html).toContain("60 ml");
+    expect(html).toContain("120 ml");
+    expect(roles(html)).toEqual(["coffee", "milk", "milk_foam"]);
+    expect(c.hass.callService).not.toHaveBeenCalled();
+    c._brewFreestyle();
+    expect(c.hass.callService).toHaveBeenCalledWith("melitta_barista", "brew_freestyle", expect.objectContaining({
+      portion1_ml: 60, portion2_ml: 120, process1: "coffee", process2: "milk",
+      shots2: "none", name: "Custom", entity_id: "button.barista_brew",
+    }));
+  });
+
+  it("retains the ratio across rounding and starts from manually edited portions", () => {
+    const c = milkCoffee();
+    changeCup(c, 20);
+    changeCup(c, 180);
+    c._updateFs("c1", { portion_ml: 120 });
+    changeCup(c, 150);
+    c._brewFreestyle();
+    expect(c.hass.callService).toHaveBeenCalledWith("melitta_barista", "brew_freestyle", expect.objectContaining({
+      portion1_ml: 75, portion2_ml: 75,
+    }));
+  });
+
+  it("respects the limiting component and machine step and rounds halves up", () => {
+    const c = milkCoffee();
+    c._contract = { limits: { portion_ml: {
+      c1: { min: 5, max: 250, step: 5 }, c2: { min: 0, max: 94, step: 10 },
+    } } };
+    changeCup(c, 250);
+    expect(volume(markup(c._renderFreestyle()))).toContain("135 ml");
+    c._updateFs("c1", { portion_ml: 45 });
+    c._updateFs("c2", { portion_ml: 45 });
+    changeCup(c, 85);
+    c._brewFreestyle();
+    expect(c.hass.callService).toHaveBeenCalledWith("melitta_barista", "brew_freestyle", expect.objectContaining({
+      portion1_ml: 45, portion2_ml: 40,
+    }));
+  });
+
+  it.each([["none", 80], ["milk", 0]] as const)("keeps %s's stored %i ml intact", (process, portion_ml) => {
+    const c = milkCoffee();
+    c._updateFs("c2", { process, portion_ml });
+    changeCup(c, 180);
+    c._brewFreestyle();
+    expect(c.hass.callService).toHaveBeenCalledWith("melitta_barista", "brew_freestyle", expect.objectContaining({
+      portion1_ml: 180, portion2_ml: portion_ml,
+    }));
+  });
+
+  it("rounds both 122.5 ml portions to 125 ml and previews the resulting 250 ml", () => {
+    const c = milkCoffee();
+    c._updateFs("c1", { portion_ml: 15 });
+    c._updateFs("c2", { portion_ml: 15 });
+    changeCup(c, 245);
+    expect(volume(markup(c._renderFreestyle()))).toContain("250 ml");
+    c._brewFreestyle();
+    expect(c.hass.callService).toHaveBeenCalledWith("melitta_barista", "brew_freestyle", expect.objectContaining({
+      portion1_ml: 125, portion2_ml: 125,
+    }));
+  });
+
+  it("omits cup size for nonvolume units and empty drafts", () => {
+    const c = milkCoffee();
+    c._contract = { parameters: { portion_ml: { kind: "range", scope: ["freestyle"], unit: "s", min: 0, max: 250, step: 1 } } };
+    expect(cupSlider(c._renderFreestyle())).toBeUndefined();
+    expect(markup(c._renderFreestyle())).not.toContain("120 ml");
+    c._contract = null;
+    c._updateFs("c1", { portion_ml: 0 });
+    c._updateFs("c2", { portion_ml: 0 });
+    expect(cupSlider(c._renderFreestyle())).toBeUndefined();
+  });
+});
 
 describe("Freestyle live drink preview", () => {
   it("shows the draft volume without counting an inactive component's retained portion", () => {

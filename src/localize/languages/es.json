@@ -97,6 +97,8 @@
     "temp": "Temp.",
     "temperature": "Temperatura",
     "shots": "Dosis",
+    "cup_size": "Tamaño de la taza",
+    "actual_volume": "Volumen de la bebida · {value}",
     "portion_value": "{value} ml",
     "brew_named": "Preparar {name}"
   },

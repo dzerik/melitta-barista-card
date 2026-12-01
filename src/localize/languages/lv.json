@@ -97,6 +97,8 @@
     "temp": "Temp.",
     "temperature": "Temperatūra",
     "shots": "Šoti",
+    "cup_size": "Tases tilpums",
+    "actual_volume": "Dzēriena tilpums · {value}",
     "portion_value": "{value} ml",
     "brew_named": "Gatavot {name}"
   },

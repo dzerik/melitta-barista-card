@@ -97,6 +97,8 @@
     "temp": "Tepl.",
     "temperature": "Teplota",
     "shots": "Shoty",
+    "cup_size": "Objem šálku",
+    "actual_volume": "Objem nápoje · {value}",
     "portion_value": "{value} ml",
     "brew_named": "Připravit {name}"
   },

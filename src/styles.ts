@@ -685,6 +685,7 @@ export const cardStyles = css`
     background: var(--mbc-text);
     box-shadow: 0 1px 4px rgba(0,0,0,0.4);
   }
+  .portion-slider:focus-visible { outline: 2px solid var(--mbc-accent); outline-offset: 4px; }
 
   .freestyle-disabled { opacity: 0.25; pointer-events: none; }
   .freestyle-brew-row { margin-top: 10px; }

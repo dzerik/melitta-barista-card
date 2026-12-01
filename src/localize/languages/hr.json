@@ -97,6 +97,8 @@
     "temp": "Temp.",
     "temperature": "Temperatura",
     "shots": "Shotovi",
+    "cup_size": "Volumen šalice",
+    "actual_volume": "Volumen napitka · {value}",
     "portion_value": "{value} ml",
     "brew_named": "Pripremi {name}"
   },
