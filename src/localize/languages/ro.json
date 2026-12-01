@@ -97,6 +97,8 @@
     "temp": "Temp.",
     "temperature": "Temperatură",
     "shots": "Doze",
+    "cup_size": "Capacitatea ceștii",
+    "actual_volume": "Volumul băuturii · {value}",
     "portion_value": "{value} ml",
     "brew_named": "Prepară {name}"
   },

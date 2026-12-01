@@ -97,6 +97,8 @@
     "temp": "Θερμ.",
     "temperature": "Θερμοκρασία",
     "shots": "Δόσεις",
+    "cup_size": "Χωρητικότητα φλιτζανιού",
+    "actual_volume": "Όγκος ροφήματος · {value}",
     "portion_value": "{value} ml",
     "brew_named": "Παρασκευή {name}"
   },

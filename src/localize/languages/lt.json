@@ -97,6 +97,8 @@
     "temp": "Temp.",
     "temperature": "Temperatūra",
     "shots": "Šotai",
+    "cup_size": "Puodelio talpa",
+    "actual_volume": "Gėrimo tūris · {value}",
     "portion_value": "{value} ml",
     "brew_named": "Ruošti {name}"
   },

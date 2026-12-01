@@ -97,6 +97,8 @@
     "temp": "Темп.",
     "temperature": "Температура",
     "shots": "Шоты",
+    "cup_size": "Объём чашки",
+    "actual_volume": "Объём напитка · {value}",
     "portion_value": "{value} мл",
     "brew_named": "Готовить {name}"
   },

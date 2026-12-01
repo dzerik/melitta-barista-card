@@ -97,6 +97,8 @@
     "temp": "Temp.",
     "temperature": "Temperatura",
     "shots": "Doses",
+    "cup_size": "Capacidade da chávena",
+    "actual_volume": "Volume da bebida · {value}",
     "portion_value": "{value} ml",
     "brew_named": "Preparar {name}"
   },

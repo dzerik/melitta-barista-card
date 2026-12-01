@@ -23,7 +23,7 @@ import {
   type RecipeComponents,
   type ComponentSpec,
 } from "./recipe";
-import { renderComponentForm } from "./sections/controls";
+import { renderComponentForm, renderPortion } from "./sections/controls";
 import {
   renderNoDevice,
   renderHeader,
@@ -68,6 +68,7 @@ import { buildBrandBadge } from "./brand-badge";
 import { renderDrinkIcon } from "./drink-icon";
 import { normalizeCupStyle } from "./glass-model";
 import { brewEventIcon, freestylePreviewSpec } from "./freestyle-preview";
+import { freestyleCup } from "./freestyle-cup";
 import * as api from "./api";
 import {
   parseDirectKeyData,
@@ -93,6 +94,7 @@ export class MelittaBaristaCard extends LitElement {
   // Freestyle form
   @state() private _fsName = "Custom";
   @state() private _fsRecipe: RecipeComponents = defaultRecipe();
+  @state() private _fsCupMl: number | null = null;
   /** Native modes initialize each component once; subsequent editing is local. */
   private _fsMilkModeSeeded = new Set<string>();
 
@@ -560,7 +562,11 @@ export class MelittaBaristaCard extends LitElement {
   private _brewFreestyle(): void {
     const prefix = this._getPrefix();
     if (!prefix) return;
-    api.brewFreestyle(this.hass, prefix, this._fsName, this._fsRecipe);
+    api.brewFreestyle(this.hass, prefix, this._fsName, this._freestyleCup()?.recipe ?? this._fsRecipe);
+  }
+
+  private _freestyleCup(params = resolveParameters(this._contract)) {
+    return freestyleCup(this._fsRecipe, params, this._fsCupMl);
   }
 
   private _toggleSwitch(key: string, turnOn: boolean): void {
@@ -678,7 +684,12 @@ export class MelittaBaristaCard extends LitElement {
 
   private _updateFs(comp: "c1" | "c2", patch: Partial<ComponentSpec>): void {
     if ("milk_mode" in patch) this._fsMilkModeSeeded.add(`${this._getPrefix()}:${comp}`);
-    this._fsRecipe = { ...this._fsRecipe, [comp]: { ...this._fsRecipe[comp], ...patch } };
+    let base = this._fsRecipe;
+    if (this._fsCupMl !== null && ("process" in patch || "portion_ml" in patch)) {
+      base = this._freestyleCup()?.recipe ?? base;
+      this._fsCupMl = null;
+    }
+    this._fsRecipe = { ...base, [comp]: { ...base[comp], ...patch } };
   }
 
   /** Seed optional native overrides even while their process-gated selects are unavailable. */
@@ -901,7 +912,10 @@ export class MelittaBaristaCard extends LitElement {
   private _renderFreestyle() {
     // Contract parameters → v1 vocabularies/limits → legacy constants.
     const vocab = resolveParameters(this._contract);
-    const preview = freestylePreviewSpec(this._fsRecipe);
+    const cup = this._freestyleCup(vocab);
+    const recipe = cup?.recipe ?? this._fsRecipe;
+    const preview = cup && freestylePreviewSpec(recipe);
+    const volumeLabel = localize("freestyle.portion_value", { value: preview?.total_ml ?? 0 });
     return html`
       <div class="section-title">${localize("freestyle.title")}</div>
       <div class="freestyle-section">
@@ -912,22 +926,25 @@ export class MelittaBaristaCard extends LitElement {
             @input=${(e: Event) => { this._fsName = (e.target as HTMLInputElement).value; }} />
         </div>
 
+        ${cup && cup.total > 0 ? renderPortion(localize("freestyle.cup_size"), this._fsCupMl ?? cup.total,
+          cup.min, cup.max, 1, (ml) => { this._fsCupMl = ml; }) : nothing}
         <div class="freestyle-layout">
-          <figure class="freestyle-preview" aria-label=${this._fsName}>
+          ${cup ? html`<figure class="freestyle-preview" aria-label=${this._fsName}>
             <div class="freestyle-glass" aria-hidden="true">
               ${renderDrinkIcon(preview, 220, "freestyle-preview", this._config?.cup_style, "", !preview)}
             </div>
             <figcaption class="freestyle-caption">
               <span class="freestyle-drink-name">${this._fsName}</span>
-              <output class="freestyle-volume" aria-live="polite">${localize("freestyle.portion_value", { value: preview?.total_ml ?? 0 })}</output>
+              <output class="freestyle-volume" aria-live="polite">${this._fsCupMl === null ? volumeLabel
+                : localize("freestyle.actual_volume", { value: volumeLabel })}</output>
             </figcaption>
-          </figure>
+          </figure>` : nothing}
 
           <div class="freestyle-components">
             ${renderComponentForm({
               title: localize("freestyle.component", { n: 1 }),
               containerClass: "freestyle-component",
-              spec: this._fsRecipe.c1,
+              spec: recipe.c1,
               allowNoneProcess: false,
               vocab,
               onChange: (patch) => this._updateFs("c1", patch),
@@ -935,7 +952,7 @@ export class MelittaBaristaCard extends LitElement {
             ${renderComponentForm({
               title: localize("freestyle.component", { n: 2 }),
               containerClass: "freestyle-component",
-              spec: this._fsRecipe.c2,
+              spec: recipe.c2,
               allowNoneProcess: true,
               vocab,
               onChange: (patch) => this._updateFs("c2", patch),

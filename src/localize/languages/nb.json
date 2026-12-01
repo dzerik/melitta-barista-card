@@ -97,6 +97,8 @@
     "temp": "Temp",
     "temperature": "Temperatur",
     "shots": "Shots",
+    "cup_size": "Koppstørrelse",
+    "actual_volume": "Drikkemengde · {value}",
     "portion_value": "{value} ml",
     "brew_named": "Brygg {name}"
   },

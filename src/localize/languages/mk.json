@@ -97,6 +97,8 @@
     "temp": "Темп.",
     "temperature": "Температура",
     "shots": "Шотови",
+    "cup_size": "Волумен на шолјата",
+    "actual_volume": "Волумен на пијалакот · {value}",
     "portion_value": "{value} мл",
     "brew_named": "Подготви {name}"
   },

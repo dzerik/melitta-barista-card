@@ -97,6 +97,8 @@
     "temp": "Temp",
     "temperature": "Temperature",
     "shots": "Shots",
+    "cup_size": "Cup size",
+    "actual_volume": "Drink volume · {value}",
     "portion_value": "{value} ml",
     "brew_named": "Brew {name}"
   },
