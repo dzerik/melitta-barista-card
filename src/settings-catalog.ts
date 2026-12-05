@@ -7,20 +7,20 @@
 //
 // resolveSettings implements the §5.3.6 three-tier fallback for the settings
 // feature: `contract.settings` (tier 1, with the §9.1.6 rule-2 entity-absence
-// gate INSIDE it) → the legacy `SWITCH_KEYS`/`NUMBER_KEYS` tables + entity
-// existence (tier 2, exactly the 2.7.0 behaviour) → hidden section (tier 3).
+// gate inside it) → legacy tables and live Melitta timer selects (tier 2)
+// → hidden section (tier 3).
 // The hardcoded tables are permanent fallback fixtures, never deleted while
 // pre-0.93 integrations are supported (§5.3.6).
 
 import { humanizeToken } from "./action-catalog";
-import { NUMBER_KEYS, SWITCH_KEYS } from "./const";
+import { MELITTA_TIMERS, NUMBER_KEYS, SWITCH_KEYS } from "./const";
 import {
   readContractSettings,
   type SettingEntry,
   type SettingOption,
   type UiContract,
 } from "./contract";
-import { localizeOptional } from "./localize/localize";
+import { currentLanguage, localize, localizeOptional } from "./localize/localize";
 import { serverString } from "./server-i18n";
 
 // ---------------------------------------------------------------------------
@@ -52,7 +52,7 @@ export type LegacyNumberKey = (typeof NUMBER_KEYS)[number];
  * - "contract": render the grouped contract entries (empty groups = contract
  *   mode with nothing to show — the section hides, but NEVER falls back to
  *   the legacy tables; mirrors the action-catalog precedent).
- * - "legacy": render the 2.7.0 hardcoded rows for the listed keys.
+ * - "legacy": render known entity-backed rows without a settings descriptor.
  * - "hidden": nothing renderable at all.
  */
 export type ResolvedSettings =
@@ -80,7 +80,7 @@ export type SettingsEntityExists = (domain: string, entitySuffix: string) => boo
  * Tier 3: nothing exists on either tier → hidden.
  */
 export function resolveSettings(
-  contract: UiContract | null, entityExists: SettingsEntityExists,
+  contract: UiContract | null, entityExists: SettingsEntityExists, isMelitta = false,
 ): ResolvedSettings {
   const entries = contract ? readContractSettings(contract) : null;
   if (entries !== null) {
@@ -108,7 +108,8 @@ export function resolveSettings(
 
   const switches = SWITCH_KEYS.filter((key) => entityExists("switch", key));
   const numbers = NUMBER_KEYS.filter((key) => entityExists("number", key));
-  if (switches.length === 0 && numbers.length === 0) return { mode: "hidden" };
+  if (!switches.length && !numbers.length &&
+      !(isMelitta && MELITTA_TIMERS.some(key => entityExists("select", key)))) return { mode: "hidden" };
   return { mode: "legacy", switches, numbers };
 }
 
@@ -193,6 +194,16 @@ export function settingOptionLabel(setting: string, option: SettingOption): stri
     ?? serverString(`settings._levels.${option.token}`)
     ?? localizeOptional(`settings.levels.${setting}.${option.value}`)
     ?? option.label;
+}
+
+/** Localized timer text. The select uses the original option as its value. */
+export function timerOptionLabel(label: string): string {
+  if (label === "Off") return serverString("settings._levels.off") ?? localize("settings.timer_off");
+  const duration = /^(\d+) (min|h)$/.exec(label);
+  if (!duration) return label;
+  const unit = duration[2] === "min" ? "minute" : "hour";
+  return new Intl.NumberFormat(currentLanguage(), {style: "unit", unit, unitDisplay: "short"})
+    .format(Number(duration[1]));
 }
 
 // ---------------------------------------------------------------------------

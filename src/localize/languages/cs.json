@@ -165,6 +165,8 @@
       "water_hardness": { "1": "Měkká", "2": "Střední", "3": "Tvrdá", "4": "Velmi tvrdá" },
       "brew_temperature": { "0": "Nízká", "1": "Normální", "2": "Vysoká" }
     },
+    "timer_off": "Vypnuto",
+    "timer_upgrade": "Pro nastavení časovače aktualizujte integraci na verzi {version} nebo novější.",
     "minutes": "{value} min"
   },
   "edit_dialog": {

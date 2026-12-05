@@ -165,6 +165,8 @@
       "water_hardness": { "1": "Douce", "2": "Moyenne", "3": "Dure", "4": "Très dure" },
       "brew_temperature": { "0": "Basse", "1": "Normale", "2": "Élevée" }
     },
+    "timer_off": "Désactivé",
+    "timer_upgrade": "Pour régler ce délai, mettez à jour l’intégration vers la version {version} ou ultérieure.",
     "minutes": "{value} min"
   },
   "edit_dialog": {

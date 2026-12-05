@@ -4,6 +4,7 @@ import type { HomeAssistant } from "custom-card-helpers";
 import {
   CARD_VERSION,
   SWITCH_KEYS,
+  MELITTA_TIMERS,
   NUMBER_KEYS,
   CLEANING_ACTIONS,
   FILTER_ACTIONS,
@@ -84,6 +85,11 @@ import { cardStyles } from "./styles";
 import "./editor";
 import "./sommelier";
 import { profileOptionForSlot } from "./profile";
+
+interface SettingsRegistry {
+  entities?: Record<string, {device_id?: string; platform?: string; translation_key?: string; unique_id?: string}>;
+  devices?: Record<string, {manufacturer?: string}>;
+}
 
 @customElement("melitta-barista-card")
 export class MelittaBaristaCard extends LitElement {
@@ -251,6 +257,9 @@ export class MelittaBaristaCard extends LitElement {
     if (changedProps.size > 1 || !changedProps.has("hass")) return true;
     const oldHass = changedProps.get("hass") as HomeAssistant | undefined;
     if (!oldHass) return true;
+    const oldRegistry = oldHass as HomeAssistant & SettingsRegistry;
+    const registry = this.hass as HomeAssistant & SettingsRegistry;
+    if (oldRegistry.entities !== registry.entities || oldRegistry.devices !== registry.devices) return true;
     if (oldHass.locale?.language !== this.hass.locale?.language) return true;
     if (this._trackedIds.length === 0) return true;
     if (this._brewEventId && oldHass.states[this._brewEventId] !== this.hass.states[this._brewEventId]) {
@@ -276,7 +285,10 @@ export class MelittaBaristaCard extends LitElement {
     const prefix = this._getPrefix();
     if (prefix) this._seedFreestyleMilkModes(prefix);
     const contractFp = this._contract?.contract_fingerprint ?? null;
-    if (prefix && (this._trackedPrefix !== prefix || this._trackedContractFp !== contractFp)) {
+    const oldRegistry = changedProps.get("hass") as SettingsRegistry | undefined;
+    const registryChanged = changedProps.has("hass") &&
+      oldRegistry?.entities !== (this.hass as HomeAssistant & SettingsRegistry).entities;
+    if (prefix && (this._trackedPrefix !== prefix || this._trackedContractFp !== contractFp || registryChanged)) {
       // Rebuilt on contract change too: catalog entries may anchor on button
       // entities outside the legacy arrays (e.g. factory_reset_settings).
       this._trackedPrefix = prefix;
@@ -407,6 +419,7 @@ export class MelittaBaristaCard extends LitElement {
       `select.${prefix}_freestyle_milk_mode_1`,
       `select.${prefix}_freestyle_milk_mode_2`,
       `select.${prefix}_${dkModel.profileSelectSuffix}`,
+      ...MELITTA_TIMERS.map(key => this._timerSelectId(prefix, key)).filter((id): id is string => !!id),
       ...SWITCH_KEYS.map((k) => `switch.${prefix}_${k}`),
       ...NUMBER_KEYS.map((k) => `number.${prefix}_${k}`),
       ...[...CLEANING_ACTIONS, ...FILTER_ACTIONS, ...OTHER_ACTIONS]
@@ -996,21 +1009,57 @@ export class MelittaBaristaCard extends LitElement {
     });
   }
 
+  /** Match migrated select IDs using the active machine's entity registry entry. */
+  private _timerSelectId(prefix: string, key: string): string | undefined {
+    const conventional = `select.${prefix}_${key}`;
+    const registry = (this.hass as HomeAssistant & SettingsRegistry).entities;
+    const device = registry?.[`sensor.${prefix}_state`]?.device_id;
+    if (!registry) return conventional;
+    const matchesSetting = (entry: NonNullable<SettingsRegistry["entities"]>[string]) =>
+      entry.translation_key === key || entry.unique_id?.endsWith(`_setting_${key}`);
+    const usual = registry[conventional];
+    if (device) {
+      const match = Object.entries(registry).find(([id, entry]) =>
+        id.startsWith("select.") && entry.device_id === device &&
+        entry.platform === "melitta_barista" && matchesSetting(entry));
+      if (match) return match[0];
+    }
+    if (usual && ((usual.device_id && usual.device_id !== device) ||
+        (usual.platform && usual.platform !== "melitta_barista") ||
+        ((usual.translation_key || usual.unique_id) && !matchesSetting(usual)))) return undefined;
+    return conventional;
+  }
+
   private _renderSettings() {
     const prefix = this._getPrefix();
     if (!prefix) return nothing;
     // §5.3.6 three-tier resolution: contract `settings` (with the §9.1.6
     // rule-2 entity-absence gate) → legacy tables + entity existence → hidden.
+    const registry = this.hass as HomeAssistant & SettingsRegistry;
+    const device = registry.entities?.[`sensor.${prefix}_state`]?.device_id;
+    const brand = this._contract?.machine.brand
+      ?? (device ? registry.devices?.[device]?.manufacturer?.toLowerCase() : undefined);
+    const isMelitta = brand === "melitta";
+    const entityId = (domain: string, key: string) =>
+      isMelitta && domain === "select" && MELITTA_TIMERS.some(timer => timer === key)
+        ? this._timerSelectId(prefix, key) : `${domain}.${prefix}_${key}`;
+    const getEntity = (domain: string, key: string) => {
+      const id = entityId(domain, key);
+      return id ? this.hass.states[id] : undefined;
+    };
     const resolved = resolveSettings(
       this._contract,
-      (domain, suffix) => !!this.hass.states[`${domain}.${prefix}_${suffix}`],
+      (domain, suffix) => !!getEntity(domain, suffix), isMelitta,
     );
     return renderSettings({
-      getEntity: (domain, key) => this.hass.states[`${domain}.${prefix}_${key}`],
+      getEntity, isMelitta,
       onToggle: (key, turnOn) => this._toggleSwitch(key, turnOn),
       resolved,
       onSetNumber: (suffix, value) => api.setNumber(this.hass, prefix, suffix, value),
-      onSelectOption: (suffix, option) => api.selectOption(this.hass, prefix, suffix, option),
+      onSelectOption: (suffix, option) => {
+        const id = entityId("select", suffix);
+        if (id) api.selectEntityOption(this.hass, id, option);
+      },
     });
   }
 

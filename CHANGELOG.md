@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [2.15.0] — 2026-12-05
+
+- Melitta Auto Off After and Energy Saving show the delays reported by the machine when used with integration 0.97.0 or later. Times are localized and selecting a delay sends the exact option accepted by Home Assistant. For older Melitta timer controls the card shows an upgrade hint.
+- Freestyle cup sizing from the beta is now stable. Scaling a drink updates the active ingredients and the live glass within the machine’s portion limits.
+- The brewing view uses the drink and ingredients reported at brew start, including configured DirectKey drinks.
+
 ## [2.15.0-beta.1] — 2026-12-01 (beta)
 
 ### Added

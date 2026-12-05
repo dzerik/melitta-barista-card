@@ -104,6 +104,8 @@ export const STATE_COLORS: Record<string, string> = {
   BUSY: "var(--warning-color, #ff9800)",
 };
 
+export const MELITTA_TIMERS = ["auto_off_after", "energy_saving"] as const;
+
 export const SWITCH_KEYS = [
   "energy_saving",
   "auto_bean_select",
