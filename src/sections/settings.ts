@@ -2,16 +2,17 @@
 //
 // Two render paths, chosen by the resolved model (settings-catalog.ts):
 // - Contract mode (§9.1.6): grouped entries from `contract.settings` with
-//   writable level controls for numbers, select rows (Nivona), and the
+//   writable level controls for numbers, select rows, and the
 //   §9.1.4 label/level chains (server strings → bundle → humanized token).
 // - Legacy mode (tier 2, and the pre-wiring default when no resolved model
-//   is passed): exactly the 2.7.0 behaviour — hardcoded switch toggles and
-//   read-only number values from SWITCH_KEYS/NUMBER_KEYS + entity existence.
+//   is passed): switches, read-only numbers, and Melitta timer presets
+//   supplied by the live select entities.
 
 import { html, nothing, TemplateResult } from "lit";
-import { SWITCH_KEYS, NUMBER_KEYS, SWITCH_META, NUMBER_META } from "../const";
+import { MELITTA_TIMERS, SWITCH_KEYS, NUMBER_KEYS, SWITCH_META, NUMBER_META } from "../const";
 import type { SettingEntry } from "../contract";
 import { localize, localizeOptional } from "../localize/localize";
+import { serverString } from "../server-i18n";
 import { isRealState } from "../machine-state";
 import {
   numberBounds,
@@ -22,6 +23,7 @@ import {
   settingLabel,
   settingLevelLabel,
   settingOptionLabel,
+  timerOptionLabel,
   type ResolvedSettings,
 } from "../settings-catalog";
 
@@ -38,6 +40,7 @@ export interface SettingsSectionProps {
    * 2.7.0 render path, so the card behaves identically until wired.
    */
   resolved?: ResolvedSettings | null;
+  isMelitta?: boolean;
   /** Contract mode: write a number entity (`number.set_value`). */
   onSetNumber?: (entitySuffix: string, value: number) => void;
   /** Contract mode: write a select entity with the SERVED label (§9.1.6.4). */
@@ -45,7 +48,7 @@ export interface SettingsSectionProps {
 }
 
 // ---------------------------------------------------------------------------
-// Legacy path — byte-for-byte the 2.7.0 rendering (§5.3.6 tier 2/3)
+// Settings without a descriptor (§5.3.6 tier 2/3)
 // ---------------------------------------------------------------------------
 
 function renderLegacy(
@@ -53,7 +56,20 @@ function renderLegacy(
   switchKeys: readonly (typeof SWITCH_KEYS)[number][],
   numberKeys: readonly (typeof NUMBER_KEYS)[number][],
 ): TemplateResult | typeof nothing {
+  const timers = props.isMelitta ? MELITTA_TIMERS.flatMap(key => {
+    const select = props.getEntity("select", key);
+    const icon = key === "auto_off_after" ? "mdi:timer-off-outline" : "mdi:leaf";
+    if (select) {
+      return [renderSelectEntry({
+        setting: key, control: "select", group: "power", icon, writable: true,
+        entity: {domain: "select", entity_suffix: key},
+      }, select, props)];
+    }
+    const oldDomain = key === "auto_off_after" ? "number" : "switch";
+    return props.getEntity(oldDomain, key) ? [renderLegacyTimer(key, icon)] : [];
+  }) : [];
   const switchCards = switchKeys.map((key) => {
+    if (props.isMelitta && key === "energy_saving") return nothing;
     const entity = props.getEntity("switch", key);
     if (!entity) return nothing;
     const isOn = entity.state === "on";
@@ -74,6 +90,7 @@ function renderLegacy(
   });
 
   const numberCards = numberKeys.map((key) => {
+    if (props.isMelitta && key === "auto_off_after") return nothing;
     const entity = props.getEntity("number", key);
     if (!entity) return nothing;
     const meta = NUMBER_META[key];
@@ -98,13 +115,14 @@ function renderLegacy(
     `;
   });
 
-  if (switchCards.every(c => c === nothing) && numberCards.every(c => c === nothing)) {
+  if (!timers.length && switchCards.every(c => c === nothing) && numberCards.every(c => c === nothing)) {
     return nothing;
   }
 
   return html`
     <div class="section-title">${localize("settings.title")}</div>
     <div class="settings-grid">
+      ${timers}
       ${switchCards}
       ${numberCards}
     </div>
@@ -115,8 +133,17 @@ function renderLegacy(
 // Contract path (§9.1.6)
 // ---------------------------------------------------------------------------
 
-function entryHeader(entry: SettingEntry): TemplateResult {
-  const desc = settingDescription(entry.setting);
+function renderLegacyTimer(key: string, icon: string): TemplateResult {
+  return html`<div class="setting-card">
+    <ha-icon class="setting-icon" icon=${icon}></ha-icon>
+    <div class="setting-info">
+      <div class="setting-label">${settingLabel(key)}</div>
+      <div class="setting-desc">${localize("settings.timer_upgrade", {version: "0.97.0"})}</div>
+    </div>
+  </div>`;
+}
+
+function entryHeader(entry: SettingEntry, desc = settingDescription(entry.setting)): TemplateResult {
   return html`
     <ha-icon class="setting-icon" icon="${settingIcon(entry)}"></ha-icon>
     <div class="setting-info">
@@ -211,8 +238,19 @@ function renderSelectEntry(
   entry: SettingEntry, entity: EntityLike, props: SettingsSectionProps,
 ): TemplateResult {
   const options = entry.options ?? [];
-  const current = options.find((o) => o.label === entity.state);
-  const writable = entry.writable && props.onSelectOption !== undefined;
+  const isTimer = props.isMelitta && MELITTA_TIMERS.some(key => key === entry.setting);
+  const liveOptions = entity.attributes.options;
+  const labels = isTimer && Array.isArray(liveOptions)
+    ? liveOptions.filter((label): label is string => typeof label === "string")
+    : options.map(o => o.label);
+  const displayLabel = (label: string) => {
+    if (isTimer) return timerOptionLabel(label);
+    const option = options.find(o => o.label === label);
+    return option ? settingOptionLabel(entry.setting, option) : label;
+  };
+  const available = isRealState(entity.state);
+  const writable = entry.writable && props.onSelectOption !== undefined
+    && (!isTimer || (available && labels.length > 0));
   const onSelect = props.onSelectOption;
   const suffix = entry.entity.entity_suffix;
 
@@ -220,19 +258,22 @@ function renderSelectEntry(
     ? html`
         <select class="setting-select"
           @change=${(e: Event) => onSelect!(suffix, (e.target as HTMLSelectElement).value)}>
-          ${options.map((o) => html`
-            <option value=${o.label} ?selected=${o.label === entity.state}>
-              ${settingOptionLabel(entry.setting, o)}
+          ${isTimer && !labels.includes(entity.state)
+            ? html`<option disabled selected>${displayLabel(entity.state)}</option>` : nothing}
+          ${labels.map(label => html`
+            <option value=${label} .selected=${label === entity.state}>
+              ${displayLabel(label)}
             </option>
           `)}
         </select>
       `
     : html`<span class="setting-value">
-        ${current
-          ? settingOptionLabel(entry.setting, current)
-          : (isRealState(entity.state) ? entity.state : "—")}
+        ${available ? displayLabel(entity.state) : "—"}
       </span>`;
-  return html`<div class="setting-card">${entryHeader(entry)}${control}</div>`;
+  // Legacy bundle descriptions can claim that every duration is in minutes.
+  const description = isTimer ? serverString(`settings.${entry.setting}.description`) ?? null
+    : settingDescription(entry.setting);
+  return html`<div class="setting-card">${entryHeader(entry, description)}${control}</div>`;
 }
 
 function renderContractEntry(
@@ -242,6 +283,10 @@ function renderContractEntry(
   // overrides entity absence (the resolver filtered on a snapshot).
   const entity = props.getEntity(entry.entity.domain, entry.entity.entity_suffix);
   if (!entity) return nothing;
+  if (props.isMelitta && ((entry.setting === "energy_saving" && entry.control === "switch") ||
+      (entry.setting === "auto_off_after" && entry.control === "number"))) {
+    return renderLegacyTimer(entry.setting, settingIcon(entry));
+  }
   switch (entry.control) {
     case "switch": return renderSwitchEntry(entry, entity, props);
     case "number": return renderNumberEntry(entry, entity, props);
@@ -276,6 +321,6 @@ export function renderSettings(props: SettingsSectionProps): TemplateResult | ty
   if (resolved?.mode === "legacy") {
     return renderLegacy(props, resolved.switches, resolved.numbers);
   }
-  // No resolved model (wiring predates Zone C-L): full 2.7.0 behaviour.
+  // Direct section callers can also resolve available entities during render.
   return renderLegacy(props, SWITCH_KEYS, NUMBER_KEYS);
 }

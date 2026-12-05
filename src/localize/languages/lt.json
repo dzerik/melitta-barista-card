@@ -165,6 +165,8 @@
       "water_hardness": { "1": "Minkštas", "2": "Vidutinis", "3": "Kietas", "4": "Labai kietas" },
       "brew_temperature": { "0": "Žema", "1": "Įprasta", "2": "Aukšta" }
     },
+    "timer_off": "Išjungta",
+    "timer_upgrade": "Norėdami nustatyti laikmatį, atnaujinkite integraciją į {version} ar naujesnę versiją.",
     "minutes": "{value} min."
   },
   "edit_dialog": {

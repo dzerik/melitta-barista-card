@@ -216,6 +216,8 @@
         "2": "High"
       }
     },
+    "timer_off": "Off",
+    "timer_upgrade": "Update the integration to {version} or later to set this timer.",
     "minutes": "{value} min"
   },
   "edit_dialog": {

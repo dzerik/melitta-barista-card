@@ -165,6 +165,8 @@
       "water_hardness": { "1": "Zacht", "2": "Gemiddeld", "3": "Hard", "4": "Zeer hard" },
       "brew_temperature": { "0": "Laag", "1": "Normaal", "2": "Hoog" }
     },
+    "timer_off": "Uit",
+    "timer_upgrade": "Werk de integratie bij naar versie {version} of hoger om deze timer in te stellen.",
     "minutes": "{value} min"
   },
   "edit_dialog": {

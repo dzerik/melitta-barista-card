@@ -14,9 +14,12 @@ export function pressButton(hass: HomeAssistant, prefix: string, suffix: string)
 export function selectOption(
   hass: HomeAssistant, prefix: string, suffix: string, option: string,
 ): Promise<unknown> {
-  return hass.callService("select", "select_option", {
-    entity_id: `select.${prefix}_${suffix}`, option,
-  });
+  return selectEntityOption(hass, `select.${prefix}_${suffix}`, option);
+}
+
+/** Set the exact HA option on a resolved select, including a renamed entity. */
+export function selectEntityOption(hass: HomeAssistant, entityId: string, option: string): Promise<unknown> {
+  return hass.callService("select", "select_option", {entity_id: entityId, option});
 }
 
 export function toggleSwitch(

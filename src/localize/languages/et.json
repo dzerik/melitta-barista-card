@@ -165,6 +165,8 @@
       "water_hardness": { "1": "Pehme", "2": "Keskmine", "3": "Kare", "4": "Väga kare" },
       "brew_temperature": { "0": "Madal", "1": "Tavaline", "2": "Kõrge" }
     },
+    "timer_off": "Väljas",
+    "timer_upgrade": "Taimeri seadistamiseks uuenda integratsioon versioonile {version} või uuemale.",
     "minutes": "{value} min"
   },
   "edit_dialog": {

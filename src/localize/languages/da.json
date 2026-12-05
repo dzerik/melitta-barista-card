@@ -165,6 +165,8 @@
       "water_hardness": { "1": "Blødt", "2": "Middel", "3": "Hårdt", "4": "Meget hårdt" },
       "brew_temperature": { "0": "Lav", "1": "Normal", "2": "Høj" }
     },
+    "timer_off": "Fra",
+    "timer_upgrade": "Opdater integrationen til version {version} eller nyere for at indstille timeren.",
     "minutes": "{value} min"
   },
   "edit_dialog": {
