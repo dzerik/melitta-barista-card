@@ -57,6 +57,8 @@
     "water": "Gorąca woda"
   },
   "values": {
+    "hopper_1": "Pojemnik 1",
+    "hopper_2": "Pojemnik 2",
     "very_mild": "B.łag.",
     "mild": "Łagodna",
     "medium": "Średnia",
@@ -86,6 +88,7 @@
     "all_recipes": "Wszystkie przepisy"
   },
   "freestyle": {
+    "bean_hopper": "Pojemnik",
     "title": "Freestyle",
     "drink_name_placeholder": "Nazwa napoju",
     "component": "Składnik {n}",

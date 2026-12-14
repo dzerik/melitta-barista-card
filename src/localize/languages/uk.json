@@ -57,6 +57,8 @@
     "water": "Гаряча вода"
   },
   "values": {
+    "hopper_1": "Бункер 1",
+    "hopper_2": "Бункер 2",
     "very_mild": "Д.м'яка",
     "mild": "М'яка",
     "medium": "Серед.",
@@ -86,6 +88,7 @@
     "all_recipes": "Усі рецепти"
   },
   "freestyle": {
+    "bean_hopper": "Бункер для зерен",
     "title": "Freestyle",
     "drink_name_placeholder": "Назва напою",
     "component": "Компонент {n}",

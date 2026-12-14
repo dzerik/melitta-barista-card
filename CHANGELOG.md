@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [2.16.0] — 2026-12-14
+
+- In Freestyle, choose the bean hopper separately for each coffee component on supported dual-hopper machines. Cup resizing keeps the chosen hopper. The control follows the machine capabilities and is hidden for milk, water and single-hopper machines (#7).
+
 ## [2.15.0] — 2026-12-05
 
 - Melitta Auto Off After and Energy Saving show the delays reported by the machine when used with integration 0.97.0 or later. Times are localized and selecting a delay sends the exact option accepted by Home Assistant. For older Melitta timer controls the card shows an upgrade hint.

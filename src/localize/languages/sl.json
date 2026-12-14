@@ -57,6 +57,8 @@
     "water": "Vroča voda"
   },
   "values": {
+    "hopper_1": "Posoda 1",
+    "hopper_2": "Posoda 2",
     "very_mild": "Z. blaga",
     "mild": "Blaga",
     "medium": "Srednja",
@@ -86,6 +88,7 @@
     "all_recipes": "Vsi recepti"
   },
   "freestyle": {
+    "bean_hopper": "Posoda za zrna",
     "title": "Freestyle",
     "drink_name_placeholder": "Ime napitka",
     "component": "Komponenta {n}",

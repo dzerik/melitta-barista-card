@@ -73,6 +73,8 @@ export interface ComponentFormOptions {
   allowNoneProcess: boolean;
   /** Dialog uses the long "Temperature" label, freestyle the short "Temp". */
   longTemperatureLabel?: boolean;
+  /** Only Freestyle brewing accepts hopper overrides. */
+  hopperOptions?: readonly string[];
   /**
    * Resolved contract parameters (UI Contract §6.1.5 three-tier fallback,
    * Zone C-F) — a ResolvedParameters carries per-family `applies_to` and
@@ -111,6 +113,10 @@ export function renderComponentForm(opts: ComponentFormOptions): TemplateResult 
       ${shown("portion_ml")
         ? renderPortion(localize("freestyle.portion"), spec.portion_ml, limits.min, limits.max, limits.step,
             (v) => onChange({ portion_ml: v }), allowNoneProcess && isNone, unit)
+        : nothing}
+      ${opts.hopperOptions?.length
+        ? renderSegment(localize("freestyle.bean_hopper"), opts.hopperOptions, spec.blend ?? "hopper_1",
+            (blend) => onChange({ blend }), false, "blend")
         : nothing}
       ${shown("intensity")
         ? renderSegment(localize("freestyle.intensity"), vocab.intensities, spec.intensity,

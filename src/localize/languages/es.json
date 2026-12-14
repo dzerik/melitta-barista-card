@@ -57,6 +57,8 @@
     "water": "Agua caliente"
   },
   "values": {
+    "hopper_1": "Tolva 1",
+    "hopper_2": "Tolva 2",
     "very_mild": "M.Suave",
     "mild": "Suave",
     "medium": "Medio",
@@ -86,6 +88,7 @@
     "all_recipes": "Todas las recetas"
   },
   "freestyle": {
+    "bean_hopper": "Tolva",
     "title": "Freestyle",
     "drink_name_placeholder": "Nombre de la bebida",
     "component": "Componente {n}",

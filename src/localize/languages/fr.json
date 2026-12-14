@@ -57,6 +57,8 @@
     "water": "Eau chaude"
   },
   "values": {
+    "hopper_1": "Bac 1",
+    "hopper_2": "Bac 2",
     "very_mild": "T.Doux",
     "mild": "Doux",
     "medium": "Moyen",
@@ -86,6 +88,7 @@
     "all_recipes": "Toutes les recettes"
   },
   "freestyle": {
+    "bean_hopper": "Bac à grains",
     "title": "Freestyle",
     "drink_name_placeholder": "Nom de la boisson",
     "component": "Composant {n}",

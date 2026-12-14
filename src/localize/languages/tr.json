@@ -57,6 +57,8 @@
     "water": "Sıcak su"
   },
   "values": {
+    "hopper_1": "Hazne 1",
+    "hopper_2": "Hazne 2",
     "very_mild": "Ç.Hafif",
     "mild": "Hafif",
     "medium": "Orta",
@@ -86,6 +88,7 @@
     "all_recipes": "Tüm tarifler"
   },
   "freestyle": {
+    "bean_hopper": "Çekirdek haznesi",
     "title": "Freestyle",
     "drink_name_placeholder": "İçecek adı",
     "component": "Bileşen {n}",

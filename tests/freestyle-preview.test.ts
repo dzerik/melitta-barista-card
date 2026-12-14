@@ -36,13 +36,18 @@ function card(recipe = defaultRecipe()) {
 const roles = (html: string) => [...html.matchAll(/class="mbc-coffee-layer"\s+data-role="([^"]+)"/g)].map(m => m[1]);
 const volume = (html: string) => /<output\s+class="freestyle-volume"[^>]*>([\s\S]*?)<\/output>/.exec(html)?.[1].trim();
 
-function cupSlider(template: unknown): ((event: Event) => void) | undefined {
-  if (!template || typeof template !== "object") return;
+function controlHandlers(template: unknown, label: string, event: string): unknown[] {
+  if (Array.isArray(template)) return template.flatMap(item => controlHandlers(item, label, event));
+  if (!template || typeof template !== "object") return [];
   const { strings, values } = template as { strings?: readonly string[]; values?: unknown[] };
-  if (!strings || !values) return;
-  const handler = strings.findIndex(s => s.endsWith("@input="));
-  if (handler >= 0 && values.includes("Cup size")) return values[handler] as (event: Event) => void;
-  return values.map(cupSlider).find(Boolean);
+  if (!strings || !values) return [];
+  const index = strings.findIndex(s => s.endsWith(`@${event}=`));
+  if (index >= 0 && values.includes(label)) return [values[index]];
+  return values.flatMap(item => controlHandlers(item, label, event));
+}
+
+function cupSlider(template: unknown): ((event: Event) => void) | undefined {
+  return controlHandlers(template, "Cup size", "input")[0] as ((event: Event) => void) | undefined;
 }
 
 function changeCup(c: ReturnType<typeof card>, ml: number) {
@@ -136,6 +141,67 @@ describe("Freestyle cup size", () => {
     c._updateFs("c1", { portion_ml: 0 });
     c._updateFs("c2", { portion_ml: 0 });
     expect(cupSlider(c._renderFreestyle())).toBeUndefined();
+  });
+});
+
+describe("Freestyle bean hoppers", () => {
+  const tokens = ["hopper_1", "hopper_2"];
+  const dual = {
+    capabilities: { supports_freestyle: true, hopper_count: 2 },
+    vocabularies: { freestyle: { blend: tokens } },
+  };
+
+  function coffeePair() {
+    const c = card();
+    c._contract = dual;
+    c._resolvedPrefix = "machine";
+    c.hass = { callService: vi.fn() };
+    c._updateFs("c2", { process: "coffee", portion_ml: 80 });
+    const form = c._renderFreestyle();
+    const chooseFirst = controlHandlers(form, "Hopper 2", "click")[0] as () => void;
+    const chooseSecond = controlHandlers(form, "Hopper 1", "click")[1] as () => void;
+    chooseFirst();
+    chooseSecond();
+    return c;
+  }
+
+  it("uses each coffee component's own hopper before and after scaling", () => {
+    const c = coffeePair();
+    expect(markup(c._renderFreestyle()).match(/>Hopper 2</g)).toHaveLength(2);
+    c._brewFreestyle();
+    changeCup(c, 180);
+    c._brewFreestyle();
+    expect(c.hass.callService.mock.calls.map(call => call[2])).toMatchObject([
+      { blend1: "hopper_2", blend2: "hopper_1", portion1_ml: 40, portion2_ml: 80 },
+      { blend1: "hopper_2", blend2: "hopper_1", portion1_ml: 60, portion2_ml: 120 },
+    ]);
+  });
+
+  it.each(["milk", "water", "none"] as const)("omits the retained hopper for %s", process => {
+    const c = coffeePair();
+    c._updateFs("c2", { process });
+    expect(markup(c._renderFreestyle()).match(/>Hopper 2</g)).toHaveLength(1);
+    c._brewFreestyle();
+    const payload = c.hass.callService.mock.calls[0][2];
+    expect(payload.blend1).toBe("hopper_2");
+    expect(payload).not.toHaveProperty("blend2");
+  });
+
+  it.each([
+    null,
+    { ...dual, capabilities: { hopper_count: 1, supports_freestyle: true } },
+    { ...dual, capabilities: { hopper_count: 1, supports_freestyle: false } },
+    { ...dual, parameters: { blend: { kind: "enum", scope: ["freestyle"], tokens: ["hopper_1"] } } },
+    { ...dual, parameters: { blend: { kind: "enum", scope: ["brew_override"], tokens } } },
+    { ...dual, parameters: { blend: { kind: "enum", scope: ["freestyle"], applies_to: [], tokens } } },
+  ])("drops unavailable choices from both form and service on contract changes (%j)", contract => {
+    const c = coffeePair();
+    c._contract = contract;
+    expect(markup(c._renderFreestyle())).not.toContain("Hopper 2");
+    c._brewFreestyle();
+    const payload = c.hass.callService.mock.calls[0][2];
+    expect(payload).not.toHaveProperty("blend1");
+    expect(payload).not.toHaveProperty("blend2");
   });
 });
 

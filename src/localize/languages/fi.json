@@ -57,6 +57,8 @@
     "water": "Kuuma vesi"
   },
   "values": {
+    "hopper_1": "Säiliö 1",
+    "hopper_2": "Säiliö 2",
     "very_mild": "E.Mieto",
     "mild": "Mieto",
     "medium": "Keski",
@@ -86,6 +88,7 @@
     "all_recipes": "Kaikki reseptit"
   },
   "freestyle": {
+    "bean_hopper": "Papusäiliö",
     "title": "Freestyle",
     "drink_name_placeholder": "Juoman nimi",
     "component": "Komponentti {n}",
