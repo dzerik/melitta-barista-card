@@ -57,6 +57,8 @@
     "water": "Forró víz"
   },
   "values": {
+    "hopper_1": "1. tartály",
+    "hopper_2": "2. tartály",
     "very_mild": "N.enyhe",
     "mild": "Enyhe",
     "medium": "Közepes",
@@ -86,6 +88,7 @@
     "all_recipes": "Összes recept"
   },
   "freestyle": {
+    "bean_hopper": "Babtartály",
     "title": "Freestyle",
     "drink_name_placeholder": "Ital neve",
     "component": "Összetevő {n}",

@@ -57,6 +57,8 @@
     "water": "Horká voda"
   },
   "values": {
+    "hopper_1": "Zásobník 1",
+    "hopper_2": "Zásobník 2",
     "very_mild": "V.jemná",
     "mild": "Jemná",
     "medium": "Střední",
@@ -86,6 +88,7 @@
     "all_recipes": "Všechny recepty"
   },
   "freestyle": {
+    "bean_hopper": "Zásobník",
     "title": "Freestyle",
     "drink_name_placeholder": "Název nápoje",
     "component": "Složka {n}",

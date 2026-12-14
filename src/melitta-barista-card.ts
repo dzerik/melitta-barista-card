@@ -51,6 +51,7 @@ import {
 } from "./contract";
 import {
   resolveParameters,
+  freestyleHoppers,
   contractAllowsFreestyle,
   iconSpecForRecipe,
 } from "./contract-wiring";
@@ -575,7 +576,9 @@ export class MelittaBaristaCard extends LitElement {
   private _brewFreestyle(): void {
     const prefix = this._getPrefix();
     if (!prefix) return;
-    api.brewFreestyle(this.hass, prefix, this._fsName, this._freestyleCup()?.recipe ?? this._fsRecipe);
+    const params = resolveParameters(this._contract);
+    const recipe = this._freestyleCup(params)?.recipe ?? this._fsRecipe;
+    api.brewFreestyle(this.hass, prefix, this._fsName, recipe, params);
   }
 
   private _freestyleCup(params = resolveParameters(this._contract)) {
@@ -958,6 +961,7 @@ export class MelittaBaristaCard extends LitElement {
               title: localize("freestyle.component", { n: 1 }),
               containerClass: "freestyle-component",
               spec: recipe.c1,
+              hopperOptions: freestyleHoppers(vocab, recipe.c1.process),
               allowNoneProcess: false,
               vocab,
               onChange: (patch) => this._updateFs("c1", patch),
@@ -966,6 +970,7 @@ export class MelittaBaristaCard extends LitElement {
               title: localize("freestyle.component", { n: 2 }),
               containerClass: "freestyle-component",
               spec: recipe.c2,
+              hopperOptions: freestyleHoppers(vocab, recipe.c2.process),
               allowNoneProcess: true,
               vocab,
               onChange: (patch) => this._updateFs("c2", patch),

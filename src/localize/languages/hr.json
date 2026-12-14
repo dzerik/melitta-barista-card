@@ -57,6 +57,8 @@
     "water": "Vruća voda"
   },
   "values": {
+    "hopper_1": "Spremnik 1",
+    "hopper_2": "Spremnik 2",
     "very_mild": "V. blaga",
     "mild": "Blaga",
     "medium": "Srednja",
@@ -86,6 +88,7 @@
     "all_recipes": "Svi recepti"
   },
   "freestyle": {
+    "bean_hopper": "Spremnik za zrna",
     "title": "Freestyle",
     "drink_name_placeholder": "Naziv napitka",
     "component": "Komponenta {n}",

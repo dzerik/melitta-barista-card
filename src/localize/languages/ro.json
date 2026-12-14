@@ -57,6 +57,8 @@
     "water": "Apă fierbinte"
   },
   "values": {
+    "hopper_1": "Rezervor 1",
+    "hopper_2": "Rezervor 2",
     "very_mild": "F.Slabă",
     "mild": "Slabă",
     "medium": "Medie",
@@ -86,6 +88,7 @@
     "all_recipes": "Toate rețetele"
   },
   "freestyle": {
+    "bean_hopper": "Rezervor",
     "title": "Freestyle",
     "drink_name_placeholder": "Numele băuturii",
     "component": "Componentă {n}",

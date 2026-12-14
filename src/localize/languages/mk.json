@@ -57,6 +57,8 @@
     "water": "Топла вода"
   },
   "values": {
+    "hopper_1": "Резервоар 1",
+    "hopper_2": "Резервоар 2",
     "very_mild": "Мн. благо",
     "mild": "Благо",
     "medium": "Средно",
@@ -86,6 +88,7 @@
     "all_recipes": "Сите рецепти"
   },
   "freestyle": {
+    "bean_hopper": "Резервоар за зрна",
     "title": "Freestyle",
     "drink_name_placeholder": "Име на пијалакот",
     "component": "Компонента {n}",

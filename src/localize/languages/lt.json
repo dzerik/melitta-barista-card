@@ -57,6 +57,8 @@
     "water": "Karštas vanduo"
   },
   "values": {
+    "hopper_1": "Talpykla 1",
+    "hopper_2": "Talpykla 2",
     "very_mild": "L.švelni",
     "mild": "Švelni",
     "medium": "Vidut.",
@@ -86,6 +88,7 @@
     "all_recipes": "Visi receptai"
   },
   "freestyle": {
+    "bean_hopper": "Talpykla",
     "title": "Freestyle",
     "drink_name_placeholder": "Gėrimo pavadinimas",
     "component": "Komponentas {n}",

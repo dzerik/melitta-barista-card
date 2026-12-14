@@ -57,6 +57,8 @@
     "water": "Hot Water"
   },
   "values": {
+    "hopper_1": "Hopper 1",
+    "hopper_2": "Hopper 2",
     "very_mild": "V.Mild",
     "mild": "Mild",
     "medium": "Med",
@@ -86,6 +88,7 @@
     "all_recipes": "All Recipes"
   },
   "freestyle": {
+    "bean_hopper": "Hopper",
     "title": "Freestyle",
     "drink_name_placeholder": "Drink name",
     "component": "Component {n}",

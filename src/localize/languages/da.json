@@ -57,6 +57,8 @@
     "water": "Varmt vand"
   },
   "values": {
+    "hopper_1": "Beholder 1",
+    "hopper_2": "Beholder 2",
     "very_mild": "M.Mild",
     "mild": "Mild",
     "medium": "Mellem",
@@ -86,6 +88,7 @@
     "all_recipes": "Alle opskrifter"
   },
   "freestyle": {
+    "bean_hopper": "Beholder",
     "title": "Freestyle",
     "drink_name_placeholder": "Drikkens navn",
     "component": "Komponent {n}",

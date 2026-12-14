@@ -57,6 +57,8 @@
     "water": "Água quente"
   },
   "values": {
+    "hopper_1": "Depósito 1",
+    "hopper_2": "Depósito 2",
     "very_mild": "M.Suave",
     "mild": "Suave",
     "medium": "Médio",
@@ -86,6 +88,7 @@
     "all_recipes": "Todas as receitas"
   },
   "freestyle": {
+    "bean_hopper": "Depósito",
     "title": "Freestyle",
     "drink_name_placeholder": "Nome da bebida",
     "component": "Componente {n}",

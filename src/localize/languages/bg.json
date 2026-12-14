@@ -57,6 +57,8 @@
     "water": "Гореща вода"
   },
   "values": {
+    "hopper_1": "Бункер 1",
+    "hopper_2": "Бункер 2",
     "very_mild": "Мн.слабо",
     "mild": "Слабо",
     "medium": "Средно",
@@ -86,6 +88,7 @@
     "all_recipes": "Всички рецепти"
   },
   "freestyle": {
+    "bean_hopper": "Бункер",
     "title": "Freestyle",
     "drink_name_placeholder": "Име на напитката",
     "component": "Компонент {n}",

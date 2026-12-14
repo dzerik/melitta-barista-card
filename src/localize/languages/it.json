@@ -57,6 +57,8 @@
     "water": "Acqua calda"
   },
   "values": {
+    "hopper_1": "Contenitore 1",
+    "hopper_2": "Contenitore 2",
     "very_mild": "M.Legg.",
     "mild": "Leggero",
     "medium": "Medio",
@@ -86,6 +88,7 @@
     "all_recipes": "Tutte le ricette"
   },
   "freestyle": {
+    "bean_hopper": "Contenitore chicchi",
     "title": "Freestyle",
     "drink_name_placeholder": "Nome della bevanda",
     "component": "Componente {n}",

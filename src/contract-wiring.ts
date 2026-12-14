@@ -107,7 +107,7 @@ const COFFEE_ONLY_FAMILIES: readonly string[] = ["intensity", "aroma", "shots"];
 
 /** Parameter families the freestyle/edit component form renders. */
 export const FREESTYLE_PARAMETER_FAMILIES = [
-  "process", "intensity", "aroma", "temperature", "shots", "portion_ml",
+  "process", "intensity", "aroma", "temperature", "shots", "blend", "portion_ml",
 ] as const;
 
 /** A string array (possibly empty), or null. Unlike stringList, an empty
@@ -124,6 +124,7 @@ function optionalStringArray(v: unknown): string[] | null {
 export interface ResolvedParameters extends FreestyleVocab {
   /** Optional milk-mode family, absent from the frozen freestyle vocabulary. */
   milkModes: readonly string[];
+  blends: readonly string[];
   /**
    * Per family: freestyle process tokens the parameter attaches to
    * (`applies_to`, §6.1.1); null = all processes. In tier-2/tier-3 modes this
@@ -161,6 +162,7 @@ export function resolveParameters(contract: UiContract | null | undefined): Reso
   const out: ResolvedParameters = {
     ...base,
     milkModes: ["warm_milk", "milk_froth"],
+    blends: stringList(contract?.vocabularies?.freestyle?.blend) ?? [],
     appliesTo: {
       process: null,
       intensity: ["coffee"],
@@ -168,9 +170,11 @@ export function resolveParameters(contract: UiContract | null | undefined): Reso
       temperature: null,
       shots: ["coffee"],
       milk_mode: ["milk"],
+      blend: ["coffee"],
       portion_ml: null,
     },
     rendered: {
+      blend: contract?.capabilities?.hopper_count === 2 && contract.capabilities.supports_freestyle === true,
       process: true, intensity: true, aroma: true,
       temperature: true, shots: true, portion_ml: true, milk_mode: true,
     },
@@ -202,6 +206,7 @@ export function resolveParameters(contract: UiContract | null | undefined): Reso
   applyEnum("aroma", (t) => { out.aromas = t; });
   applyEnum("temperature", (t) => { out.temperatures = t; });
   applyEnum("shots", (t) => { out.shots = t; });
+  applyEnum("blend", (t) => { out.blends = t; });
   applyEnum("milk_mode", (t) => { out.milkModes = t; });
 
   const p = params.portion_ml;
@@ -256,6 +261,12 @@ export function parameterRendered(
 ): boolean {
   if ("rendered" in vocab) return vocab.rendered[family] !== false;
   return true;
+}
+
+/** Bean choices available for this component of a Freestyle drink. */
+export function freestyleHoppers(params: ResolvedParameters, process: string): readonly string[] {
+  return process === "coffee" && params.rendered.blend && params.blends.length > 1
+    && parameterEnabledFor(params, "blend", process) ? params.blends : [];
 }
 
 /**

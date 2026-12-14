@@ -3,6 +3,7 @@
 // they live only here.
 
 import type { HomeAssistant } from "custom-card-helpers";
+import { freestyleHoppers, type ResolvedParameters } from "./contract-wiring";
 import { SERVICE_DOMAIN } from "./const";
 import { toServicePayload, type RecipeComponents } from "./recipe";
 import type { SommelierFavorite, SommelierHoppers, SommelierQuickRecipe } from "./types";
@@ -49,13 +50,20 @@ export function brewDirectkey(
   });
 }
 
+/** Brew the draft with the hopper choices still supported by the current machine. */
 export function brewFreestyle(
-  hass: HomeAssistant, prefix: string, name: string, rc: RecipeComponents,
+  hass: HomeAssistant, prefix: string, name: string, rc: RecipeComponents, params?: ResolvedParameters,
 ): Promise<unknown> {
+  const payload = toServicePayload(rc);
+  for (const [component, field] of [[rc.c1, "blend1"], [rc.c2, "blend2"]] as const) {
+    if (component.blend && params && freestyleHoppers(params, component.process).includes(component.blend)) {
+      payload[field] = component.blend;
+    }
+  }
   return hass.callService(SERVICE_DOMAIN, "brew_freestyle", {
     entity_id: `button.${prefix}_brew`,
     name,
-    ...toServicePayload(rc),
+    ...payload,
   });
 }
 

@@ -57,6 +57,8 @@
     "water": "Ζεστό νερό"
   },
   "values": {
+    "hopper_1": "Δοχείο 1",
+    "hopper_2": "Δοχείο 2",
     "very_mild": "Π.Ήπιος",
     "mild": "Ήπιος",
     "medium": "Μέτριος",
@@ -86,6 +88,7 @@
     "all_recipes": "Όλες οι συνταγές"
   },
   "freestyle": {
+    "bean_hopper": "Δοχείο",
     "title": "Ελεύθερη συνταγή",
     "drink_name_placeholder": "Όνομα ροφήματος",
     "component": "Συστατικό {n}",

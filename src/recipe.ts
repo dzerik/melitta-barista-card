@@ -1,8 +1,5 @@
-// Recipe component model: the single source of truth for the 12-field
-// two-component recipe shape used by freestyle brewing and DirectKey editing.
-// Service-payload field names (process1, portion1_ml, ...) live ONLY in
-// toServicePayload() — they are an external contract with the
-// melitta_barista integration and must not be renamed.
+// Shared component fields for Freestyle brewing and DirectKey editing.
+// toServicePayload serializes the fields accepted by both services.
 
 import type { Process, Intensity, Aroma, Temperature, Shots } from "./const";
 import type { DirectKeyRecipe } from "./types";
@@ -17,6 +14,8 @@ export interface ComponentSpec {
   shots: Shots;
   /** Explicit local choice; absence preserves the legacy shots value. */
   milk_mode?: MilkMode;
+  /** Explicit bean hopper for Freestyle coffee. */
+  blend?: string;
   portion_ml: number;
 }
 

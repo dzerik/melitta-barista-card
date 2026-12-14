@@ -57,6 +57,8 @@
     "water": "Kuum vesi"
   },
   "values": {
+    "hopper_1": "Mahuti 1",
+    "hopper_2": "Mahuti 2",
     "very_mild": "V.mahe",
     "mild": "Mahe",
     "medium": "Keskm.",
@@ -86,6 +88,7 @@
     "all_recipes": "Kõik retseptid"
   },
   "freestyle": {
+    "bean_hopper": "Oamahuti",
     "title": "Freestyle",
     "drink_name_placeholder": "Joogi nimi",
     "component": "Komponent {n}",
