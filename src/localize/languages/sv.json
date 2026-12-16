@@ -190,6 +190,7 @@
     "show_sommelier": "Visa AI-sommelier",
     "show_stats": "Visa koppstatistik",
     "show_maintenance": "Visa underhåll",
+    "hide_offline_controls": "Dölj reglagen när maskinen är frånkopplad",
     "show_settings": "Visa inställningar",
     "compact": "Kompakt läge",
     "scale": "Text- och ikonstorlek",

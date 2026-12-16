@@ -81,10 +81,10 @@ function renderLegacy(
           <div class="setting-label">${localize(`settings.switches.${key}.label`)}</div>
           <div class="setting-desc">${localize(`settings.switches.${key}.desc`)}</div>
         </div>
-        <button class="toggle-track" ?data-on=${isOn}
+        ${isRealState(entity.state) ? html`<button class="toggle-track" ?data-on=${isOn}
           @click=${() => props.onToggle(key, !isOn)}>
           <span class="toggle-thumb"></span>
-        </button>
+        </button>` : html`<span class="setting-value">—</span>`}
       </div>
     `;
   });
@@ -157,6 +157,7 @@ function renderSwitchEntry(
   entry: SettingEntry, entity: EntityLike, props: SettingsSectionProps,
 ): TemplateResult {
   const isOn = entity.state === "on";
+  if (!isRealState(entity.state)) return html`<div class="setting-card">${entryHeader(entry)}<span class="setting-value">—</span></div>`;
   const control = entry.writable
     ? html`
         <button class="toggle-track" ?data-on=${isOn}

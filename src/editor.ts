@@ -28,6 +28,7 @@ const TOGGLES: ToggleOption[] = [
   { key: "show_stats", defaultOn: false },
   { key: "show_maintenance", defaultOn: false },
   { key: "show_settings", defaultOn: false },
+  { key: "hide_offline_controls", defaultOn: false },
   { key: "compact", defaultOn: false },
 ];
 

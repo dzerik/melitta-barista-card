@@ -11,6 +11,7 @@ export interface MelittaCardConfig {
   show_settings?: boolean;
   show_stats?: boolean;
   show_maintenance?: boolean;
+  hide_offline_controls?: boolean;
   compact?: boolean;
   /** UI scale factor for text and icons, 0.8-2.0 (default 1 = theme size). */
   scale?: number;

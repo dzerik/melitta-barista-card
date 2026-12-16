@@ -190,6 +190,7 @@
     "show_sommelier": "Vis AI-sommelier",
     "show_stats": "Vis koppstatistikk",
     "show_maintenance": "Vis vedlikehold",
+    "hide_offline_controls": "Skjul betjeningen når maskinen er frakoblet",
     "show_settings": "Vis innstillinger",
     "compact": "Kompakt modus",
     "scale": "Tekst- og ikonstørrelse",

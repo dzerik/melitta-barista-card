@@ -190,6 +190,7 @@
     "show_sommelier": "Mostrar Sommelier IA",
     "show_stats": "Mostrar estatísticas de chávenas",
     "show_maintenance": "Mostrar manutenção",
+    "hide_offline_controls": "Ocultar os controlos quando a máquina estiver offline",
     "show_settings": "Mostrar definições",
     "compact": "Modo compacto",
     "scale": "Tamanho do texto e dos ícones",

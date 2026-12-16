@@ -190,6 +190,7 @@
     "show_sommelier": "AI-sommelier tonen",
     "show_stats": "Kopjesstatistieken tonen",
     "show_maintenance": "Onderhoud tonen",
+    "hide_offline_controls": "Bediening verbergen als de machine offline is",
     "show_settings": "Instellingen tonen",
     "compact": "Compacte modus",
     "scale": "Tekst- en pictogramgrootte",

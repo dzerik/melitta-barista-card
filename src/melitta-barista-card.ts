@@ -34,6 +34,8 @@ import {
 } from "./sections/status";
 import { renderDirectKey } from "./sections/directkey";
 import { renderRecipes, renderProfileTabs } from "./sections/recipes";
+import { renderReadings, visibleReadings } from "./sections/retained";
+import { careNotices } from "./care-notices";
 import { renderStats } from "./sections/stats";
 import { renderMaintenance } from "./sections/maintenance";
 import { renderSettings } from "./sections/settings";
@@ -82,6 +84,7 @@ import { resolveProfileSlots } from "./profile";
 import { resolveSettings } from "./settings-catalog";
 import { localize, setLanguage, getLanguage } from "./localize/localize";
 import { detectMelittaDevices, normalizeScale } from "./utils";
+import { OfflineMenu } from "./offline-menu";
 import { cardStyles } from "./styles";
 import "./editor";
 import "./sommelier";
@@ -137,6 +140,8 @@ export class MelittaBaristaCard extends LitElement {
   // UI Contract v1 (spec §2.3): bridge/tokens re-read every willUpdate (not
   // sticky), contract document session-cached inside fetchUiContract.
   @state() private _contract: UiContract | null = null;
+  private _offline = false;
+  private _menu = new OfflineMenu();
   private _bridge: BridgeAttrs | null = null;
   private _tokens: StatusTokens | null = null;
   private _contractFetchInFlight = false;
@@ -257,7 +262,7 @@ export class MelittaBaristaCard extends LitElement {
     // per-property whitelist.
     if (changedProps.size > 1 || !changedProps.has("hass")) return true;
     const oldHass = changedProps.get("hass") as HomeAssistant | undefined;
-    if (!oldHass) return true;
+    if (!oldHass || oldHass.connected !== this.hass.connected || oldHass.user?.id !== this.hass.user?.id) return true;
     const oldRegistry = oldHass as HomeAssistant & SettingsRegistry;
     const registry = this.hass as HomeAssistant & SettingsRegistry;
     if (oldRegistry.entities !== registry.entities || oldRegistry.devices !== registry.devices) return true;
@@ -267,9 +272,17 @@ export class MelittaBaristaCard extends LitElement {
       return true;
     }
     // Only hass changed: re-render only when one of our entities changed.
-    return this._trackedIds.some(
-      (id) => oldHass.states[id] !== this.hass.states[id],
-    );
+    if (this._trackedIds.some(id => oldHass.states[id] !== this.hass.states[id])) return true;
+    const connection = this._entity("sensor", "connection");
+    // With a device registry, every entity belonging to this machine is already tracked.
+    const device = registry.entities?.[connection?.entity_id ?? ""]?.device_id;
+    if (device) return false;
+    const entryId = connection?.attributes.entry_id;
+    // The status banner also consumes care readings when its action section is hidden.
+    const sections = this._config.show_status ? { ...this._config, show_maintenance: true } : this._config;
+    const before = visibleReadings(oldHass, entryId, sections);
+    const after = visibleReadings(this.hass, entryId, sections);
+    return before.length !== after.length || after.some(entity => oldHass.states[entity.entity_id] !== entity);
   }
 
   protected willUpdate(changedProps: PropertyValues): void {
@@ -297,6 +310,28 @@ export class MelittaBaristaCard extends LitElement {
       this._trackedIds = this._buildTrackedIds(prefix);
     }
     this._updateContractBridge(prefix);
+    const connection = this._entity("sensor", "connection");
+    const state = this._state("state");
+    this._offline = this.hass.connected === false || this._bridge?.connected === false ||
+      connection?.state === "Disconnected" || connection?.state === "unavailable" ||
+      !state || state === "unavailable" || state === "unknown";
+    const user = this.hass.user?.id;
+    const entry = connection?.attributes.entry_id;
+    const persist = !!user && !!entry;
+    this._menu.updateScope(JSON.stringify(["melitta-card-menu-v1", user, entry, prefix]), persist);
+    if (this._offline) {
+      this._cancelDkLongPress();
+      if (this._editDk) this._closeEditDialog();
+      this._confirmKey = null;
+    } else {
+      const model = this._dkModel();
+      const slots = (model.profiles ?? []).flatMap(slot => [
+        slot.active_entity_suffix ? this._entity("switch", slot.active_entity_suffix) : undefined,
+        slot.name_entity_suffix ? this._entity("text", slot.name_entity_suffix) : undefined,
+      ]);
+      this._menu.observe([this._entity("select", "recipe"),
+        this._entity("select", model.profileSelectSuffix), ...slots], persist);
+    }
     this._updateActiveBrew();
     if (this._editDk && (this._editDk.prefix !== prefix ||
         this._editDk.entryId !== this.hass.states[`sensor.${prefix}_connection`]?.attributes.entry_id)) {
@@ -334,9 +369,10 @@ export class MelittaBaristaCard extends LitElement {
     noteBridgeUpdate(this._bridge);
     this._updateServerStrings(this._bridge);
     this._updateDirectKeyIcons(prefix, this._bridge.entry_id);
-    if (this._contractFetchInFlight) return;
     const bridge = this._bridge;
-    if (this._contract && this._contract.contract_fingerprint === bridge.contract_fingerprint) {
+    if (this._contract && this._contract.entry_id !== bridge.entry_id) this._contract = null;
+    if (this._contractFetchInFlight) return;
+    if (this._contract && this._contract.entry_id === bridge.entry_id && this._contract.contract_fingerprint === bridge.contract_fingerprint) {
       return; // current document already matches the advertised fingerprint
     }
     this._contractFetchInFlight = true;
@@ -344,7 +380,8 @@ export class MelittaBaristaCard extends LitElement {
       .then((contract) => {
         this._contractFetchInFlight = false;
         // @state assignment: identical reference (session cache) schedules no update.
-        this._contract = contract;
+        if (this._bridge?.entry_id !== bridge.entry_id) { this.requestUpdate(); return; }
+        if (contract || bridge.connected) this._contract = contract;
       });
   }
 
@@ -412,7 +449,11 @@ export class MelittaBaristaCard extends LitElement {
       ...(p.name_entity_suffix ? [`text.${prefix}_${p.name_entity_suffix}`] : []),
       ...(p.active_entity_suffix ? [`switch.${prefix}_${p.active_entity_suffix}`] : []),
     ]);
+    const registry = (this.hass as HomeAssistant & SettingsRegistry).entities ?? {};
+    const device = registry[`sensor.${prefix}_connection`]?.device_id;
+    const deviceIds = device ? Object.keys(registry).filter(id => registry[id].device_id === device) : [];
     return [
+      ...deviceIds,
       ...["state", "activity", "progress", "action_required", "connection", "total_cups"]
         .map((s) => `sensor.${prefix}_${s}`),
       `event.${prefix}_machine_event`,
@@ -452,11 +493,13 @@ export class MelittaBaristaCard extends LitElement {
   // -- Recipe helpers --
 
   private _recipeEntity() {
-    return this._entity("select", "recipe");
+    return this._menu.display(this._entity("select", "recipe"), this._offline);
   }
 
   private _recipeOptions(): string[] {
-    return this._recipeEntity()?.attributes?.options || [];
+    const options = this._recipeEntity()?.attributes.options;
+    if (Array.isArray(options) && options.length) return options;
+    return this._offline && this._recipeEntity() ? this._contract?.recipes.map(recipe => recipe.name) ?? [] : [];
   }
 
   private _selectedRecipe(): string | null {
@@ -512,7 +555,7 @@ export class MelittaBaristaCard extends LitElement {
   // -- Profile helpers --
 
   private _profileEntity() {
-    return this._entity("select", this._dkModel().profileSelectSuffix);
+    return this._menu.display(this._entity("select", this._dkModel().profileSelectSuffix), this._offline);
   }
 
   private _profileOptions(): string[] {
@@ -764,38 +807,50 @@ export class MelittaBaristaCard extends LitElement {
     // (older integration) → renderHeader falls back to the legacy header.
     const brandBadge = buildBrandBadge(this._contract?.brand_theme);
 
-    if (st.isUnavailable) {
-      return html`<ha-card style=${this._scaleStyle()}>
-        ${showHeader ? renderHeader(cardName, false, brandBadge) : nothing}
-        ${renderOfflineBody()}
-      </ha-card>`;
-    }
+    const readings = visibleReadings(this.hass, this._entity("sensor", "connection")?.attributes.entry_id, this._config);
+    const section = (key: string) => readings.filter(entity => entity.attributes.reading_section === key);
+    const cups = section("cups")[0];
+    const stats = section("stats");
+    const offline = this._offline;
+    const hideControls = offline && this._config.hide_offline_controls === true;
+    const brewing = !offline && st.isBrewing;
+    const showMenu = offline || st.isReady;
+    const notices = careNotices(this.hass, this._entity("sensor", "connection")?.attributes.entry_id, this._tokens?.info_messages ?? []);
 
-    return html`<ha-card style=${this._scaleStyle()}>
-      ${showHeader ? renderHeader(cardName, st.isConnected, brandBadge) : nothing}
+    return html`<ha-card style=${this._scaleStyle()} ?data-offline=${offline}>
+      ${showHeader ? renderHeader(cardName, !offline && st.isConnected, brandBadge) : nothing}
 
-      ${this._config.show_status && !st.isBrewing ? renderStatus(st) : nothing}
+      ${offline ? renderOfflineBody() : this._config.show_status && !brewing ? renderStatus(st) : nothing}
+      ${(this._config.show_status || this._config.show_maintenance) && !offline && st.isConnected
+        ? notices.labels.map(label => html`<div class="action-alert" role="status"><ha-icon icon="mdi:alert-circle-outline"></ha-icon>${label}</div>`)
+        : nothing}
 
-      ${st.isBrewing
+      ${offline ? renderReadings(this.hass, section("identity")) : nothing}
+      ${hideControls ? nothing : html`<fieldset class="machine-controls" ?inert=${offline} ?disabled=${offline}>
+      ${brewing
         ? renderBrewingView(this._activeBrew?.name ?? null, st, () => this._cancelBrew(),
             (name, size, uid) => this._activeBrew?.icon
               ? renderDrinkIcon(this._activeBrew.icon, size, uid, this._config.cup_style, name)
               : this._renderRecipeIcon(name, size, uid))
         : nothing}
 
-      ${!st.isBrewing && this._config.show_profiles && st.isReady
+      ${!brewing && this._config.show_profiles && showMenu
         ? this._renderProfileTabs()
         : nothing}
 
-      ${!st.isBrewing && st.isReady
+      ${!brewing && showMenu
         ? this._renderDirectKey()
         : nothing}
 
-      ${!st.isBrewing && this._config.show_recipes && this._recipeOptions().length > 0
+      ${!brewing && this._config.show_recipes && this._recipeOptions().length > 0
         ? this._renderRecipes()
         : nothing}
 
-      ${!st.isBrewing && this._config.show_freestyle && st.isReady
+      </fieldset>`}
+      ${hideControls && section("mycoffee").length ? html`<div class="section-title">MyCoffee</div>` : nothing}
+      ${renderReadings(this.hass, section("mycoffee"))}
+      ${hideControls ? nothing : html`<fieldset class="machine-controls" ?inert=${offline} ?disabled=${offline}>
+      ${!brewing && this._config.show_freestyle && showMenu
           && contractAllowsFreestyle(this._contract)
         ? this._renderFreestyle()
         : nothing}
@@ -804,19 +859,18 @@ export class MelittaBaristaCard extends LitElement {
         ? html`<mbc-sommelier .hass=${this.hass}></mbc-sommelier>`
         : nothing}
 
-      ${this._config.show_stats
-        ? this._renderStats()
-        : nothing}
+      </fieldset>`}
+      ${this._config.show_stats && (cups || !stats.length) ? this._renderStats(cups) : nothing}
+      ${stats.length && !cups ? html`<div class="section-title">${localize("stats.title")}</div>` : nothing}
+      ${renderReadings(this.hass, stats)}
 
-      ${this._config.show_maintenance
-        ? this._renderMaintenance(st)
-        : nothing}
-
-      ${this._config.show_settings
-        ? this._renderSettings()
-        : nothing}
-
-      ${this._editDk ? this._renderEditDialog() : nothing}
+      ${hideControls ? nothing : html`<fieldset class="machine-controls" ?inert=${offline} ?disabled=${offline}>
+      ${this._config.show_maintenance ? this._renderMaintenance(st, notices.actions) : nothing}
+      </fieldset>`}
+      ${hideControls && section("care").length ? html`<div class="section-title">${localize("maintenance.title")}</div>` : nothing}
+      ${renderReadings(this.hass, section("care"))}
+      ${this._config.show_settings ? this._renderSettings(offline ? section("settings") : [], hideControls) : nothing}
+      ${!offline && this._editDk ? this._renderEditDialog() : nothing}
     </ha-card>`;
   }
 
@@ -831,7 +885,7 @@ export class MelittaBaristaCard extends LitElement {
       // bindings resolved against live entity state; the fewer-than-2 gate
       // matches the legacy options gate below.
       const slots = resolveProfileSlots(model.profiles, (domain, suffix) =>
-        this.hass.states[`${domain}.${prefix}_${suffix}`]?.state);
+        this._menu.display(this._entity(domain, suffix), this._offline)?.state);
       const tabs = buildProfileTabs(slots, options, this._selectedProfile());
       if (tabs.length <= 1) return nothing;
       return renderProfileTabs({
@@ -988,19 +1042,19 @@ export class MelittaBaristaCard extends LitElement {
     `;
   }
 
-  private _renderStats() {
-    return renderStats(this._entity("sensor", "total_cups"),
+  private _renderStats(cups = this._entity("sensor", "total_cups")) {
+    return renderStats(cups,
       (name, size, uid) => this._renderRecipeIcon(name, size, uid));
   }
 
-  private _renderMaintenance(st: MachineStatus) {
+  private _renderMaintenance(st: MachineStatus, due: ReadonlySet<string>) {
     const prefix = this._getPrefix();
     if (!prefix) return nothing;
     // Catalog mode when the contract serves `actions` (spec §6.2.5); null —
     // no contract or a 0.91 server — keeps the legacy hardcoded arrays.
     const catalog = resolveActionCatalog(this._contract);
     return renderMaintenance({
-      st,
+      st, due,
       hasEntity: (suffix) => !!this.hass.states[`button.${prefix}_${suffix}`],
       confirmKey: this._confirmKey,
       busyKey: this._busyKey,
@@ -1035,7 +1089,11 @@ export class MelittaBaristaCard extends LitElement {
     return conventional;
   }
 
-  private _renderSettings() {
+  private _renderSettings(readings: HomeAssistant["states"][string][] = [], hideControls = false) {
+    if (hideControls) {
+      return readings.length ? html`<div class="section-title">${localize("settings.title")}</div>
+        ${renderReadings(this.hass, readings)}` : nothing;
+    }
     const prefix = this._getPrefix();
     if (!prefix) return nothing;
     // §5.3.6 three-tier resolution: contract `settings` (with the §9.1.6
@@ -1056,8 +1114,16 @@ export class MelittaBaristaCard extends LitElement {
       this._contract,
       (domain, suffix) => !!getEntity(domain, suffix), isMelitta,
     );
-    return renderSettings({
-      getEntity, isMelitta,
+    const displayed = new Set<string>();
+    const controls = renderSettings({
+      getEntity: (domain, suffix) => {
+        const entity = getEntity(domain, suffix);
+        // Old Melitta timer controls show an upgrade hint instead of a reading.
+        const oldTimer = isMelitta && ((domain === "number" && suffix === "auto_off_after")
+          || (domain === "switch" && suffix === "energy_saving"));
+        if (entity && !oldTimer) displayed.add(entity.entity_id);
+        return entity;
+      }, isMelitta,
       onToggle: (key, turnOn) => this._toggleSwitch(key, turnOn),
       resolved,
       onSetNumber: (suffix, value) => api.setNumber(this.hass, prefix, suffix, value),
@@ -1066,6 +1132,14 @@ export class MelittaBaristaCard extends LitElement {
         if (id) api.selectEntityOption(this.hass, id, option);
       },
     });
+    const extra = readings.filter(entity => !displayed.has(entity.entity_id));
+    if (controls === nothing && !extra.length) return nothing;
+    return html`
+      <fieldset class="machine-controls" ?inert=${this._offline} ?disabled=${this._offline}>
+        ${controls}
+      </fieldset>
+      ${controls === nothing && extra.length ? html`<div class="section-title">${localize("settings.title")}</div>` : nothing}
+      ${renderReadings(this.hass, extra)}`;
   }
 
   // -- Recipe Edit Dialog --

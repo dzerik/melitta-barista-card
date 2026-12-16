@@ -190,6 +190,7 @@
     "show_sommelier": "Kuva AI Sommeljee",
     "show_stats": "Kuva tassistatistika",
     "show_maintenance": "Kuva hooldus",
+    "hide_offline_controls": "Peida juhtnupud, kui masin pole ühendatud",
     "show_settings": "Kuva seaded",
     "compact": "Kompaktne režiim",
     "scale": "Teksti ja ikoonide suurus",

@@ -190,6 +190,7 @@
     "show_sommelier": "Pokaż AI Sommelier",
     "show_stats": "Pokaż statystyki filiżanek",
     "show_maintenance": "Pokaż konserwację",
+    "hide_offline_controls": "Ukryj sterowanie, gdy ekspres jest offline",
     "show_settings": "Pokaż ustawienia",
     "compact": "Tryb kompaktowy",
     "scale": "Rozmiar tekstu i ikon",

@@ -190,6 +190,7 @@
     "show_sommelier": "Mostra Sommelier AI",
     "show_stats": "Mostra statistiche tazze",
     "show_maintenance": "Mostra manutenzione",
+    "hide_offline_controls": "Nascondi i comandi quando la macchina è offline",
     "show_settings": "Mostra impostazioni",
     "compact": "Modalità compatta",
     "scale": "Dimensione di testo e icone",

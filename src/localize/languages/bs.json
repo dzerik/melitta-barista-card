@@ -190,6 +190,7 @@
     "show_sommelier": "Prikaži AI Sommelier",
     "show_stats": "Prikaži statistiku šoljica",
     "show_maintenance": "Prikaži održavanje",
+    "hide_offline_controls": "Sakrij kontrole kada je aparat van mreže",
     "show_settings": "Prikaži postavke",
     "compact": "Kompaktni način",
     "scale": "Veličina teksta i ikona",
