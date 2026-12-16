@@ -28,6 +28,7 @@ import type { MaintenanceAction } from "../types";
 
 export interface MaintenanceSectionProps {
   st: MachineStatus;
+  due?: ReadonlySet<string>;
   hasEntity: (suffix: string) => boolean;
   confirmKey: string | null;
   busyKey: string | null;
@@ -82,8 +83,8 @@ function renderCatalogGroups(
       const destructive = isDestructive(entry);
       const desc = actionDescription(entry.action);
       return html`
-        <div class="maint-card" ?data-confirming=${isConfirming} ?data-destructive=${destructive}>
-          <ha-icon class="maint-icon" icon="${actionIcon(entry)}"
+        <div class="maint-card" ?data-due=${props.due?.has(entry.action)} ?data-confirming=${isConfirming} ?data-destructive=${destructive}>
+          <ha-icon class="maint-icon" icon="${props.due?.has(entry.action) ? "mdi:alert-circle-outline" : actionIcon(entry)}"
             style=${destructive ? "color: var(--error-color, #db4437)" : nothing}></ha-icon>
           <div class="maint-info">
             <div class="maint-label">${actionLabel(entry.action)}</div>
@@ -117,8 +118,8 @@ function renderLegacyGroups(props: MaintenanceSectionProps): unknown[] {
       const isBusy = props.busyKey === action.key;
       const disabled = !props.st.isConnected || !props.st.isReady || isBusy;
       return html`
-        <div class="maint-card" ?data-confirming=${isConfirming}>
-          <ha-icon class="maint-icon" icon="${action.icon}"></ha-icon>
+        <div class="maint-card" ?data-due=${props.due?.has(action.key)} ?data-confirming=${isConfirming}>
+          <ha-icon class="maint-icon" icon="${props.due?.has(action.key) ? "mdi:alert-circle-outline" : action.icon}"></ha-icon>
           <div class="maint-info">
             <div class="maint-label">${localize(`maintenance.actions.${action.key}.label`)}</div>
             <div class="maint-desc">${localize(`maintenance.actions.${action.key}.desc`)}</div>

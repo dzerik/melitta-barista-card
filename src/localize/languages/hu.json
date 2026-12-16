@@ -190,6 +190,7 @@
     "show_sommelier": "AI-sommelier megjelenítése",
     "show_stats": "Csészestatisztika megjelenítése",
     "show_maintenance": "Karbantartás megjelenítése",
+    "hide_offline_controls": "Vezérlők elrejtése, amikor a gép nem elérhető",
     "show_settings": "Beállítások megjelenítése",
     "compact": "Kompakt mód",
     "scale": "Szöveg- és ikonméret",

@@ -190,6 +190,7 @@
     "show_sommelier": "Yapay Zeka Sommelier'i göster",
     "show_stats": "Fincan istatistiklerini göster",
     "show_maintenance": "Bakımı göster",
+    "hide_offline_controls": "Makine çevrimdışıyken kontrolleri gizle",
     "show_settings": "Ayarları göster",
     "compact": "Kompakt mod",
     "scale": "Metin ve simge boyutu",

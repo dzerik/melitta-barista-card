@@ -190,6 +190,7 @@
     "show_sommelier": "Afficher le Sommelier IA",
     "show_stats": "Afficher les statistiques de tasses",
     "show_maintenance": "Afficher l'entretien",
+    "hide_offline_controls": "Masquer les commandes lorsque la machine est hors ligne",
     "show_settings": "Afficher les réglages",
     "compact": "Mode compact",
     "scale": "Taille du texte et des icônes",

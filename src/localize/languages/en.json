@@ -241,6 +241,7 @@
     "show_sommelier": "Show AI Sommelier",
     "show_stats": "Show cup statistics",
     "show_maintenance": "Show maintenance",
+    "hide_offline_controls": "Hide controls when the machine is offline",
     "show_settings": "Show settings",
     "compact": "Compact mode",
     "scale": "Text and icon size",

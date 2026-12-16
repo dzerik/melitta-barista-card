@@ -1,6 +1,14 @@
 # Changelog
 
-## [Unreleased]
+## [2.17.0-beta.1] — 2026-12-16 (beta)
+
+- Add an editor option to hide machine controls while offline and keep the enabled read-only sections visible.
+
+- Keep the dashboard layout when the machine disconnects. Controls turn grey and lock, and confirmed readings remain available. Previously loaded recipe and profile menus can be shown again after a browser reload.
+
+- Display reported care reminders in the status area and highlight the matching maintenance button when the machine supports that action.
+
+- Show confirmed readings inside the configured sections. Cup counts and settings already on screen appear once. Nivona statistics, care readings and MyCoffee quantities are also available while connected.
 
 ## [2.16.0] — 2026-12-14
 

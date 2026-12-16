@@ -190,6 +190,7 @@
     "show_sommelier": "Rādīt AI Someljē",
     "show_stats": "Rādīt tašu statistiku",
     "show_maintenance": "Rādīt apkopi",
+    "hide_offline_controls": "Paslēpt vadīklas, kad iekārta ir bezsaistē",
     "show_settings": "Rādīt iestatījumus",
     "compact": "Kompaktais režīms",
     "scale": "Teksta un ikonu izmērs",

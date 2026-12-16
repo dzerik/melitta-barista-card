@@ -190,6 +190,7 @@
     "show_sommelier": "Prikaži AI Sommelier",
     "show_stats": "Prikaži statistiko skodelic",
     "show_maintenance": "Prikaži vzdrževanje",
+    "hide_offline_controls": "Skrij krmilne elemente, ko aparat ni povezan",
     "show_settings": "Prikaži nastavitve",
     "compact": "Kompaktni način",
     "scale": "Velikost besedila in ikon",

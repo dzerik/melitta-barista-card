@@ -190,6 +190,7 @@
     "show_sommelier": "Rodyti AI Someljė",
     "show_stats": "Rodyti puodelių statistiką",
     "show_maintenance": "Rodyti priežiūrą",
+    "hide_offline_controls": "Slėpti valdiklius, kai aparatas neprisijungęs",
     "show_settings": "Rodyti nustatymus",
     "compact": "Kompaktiškas režimas",
     "scale": "Teksto ir piktogramų dydis",

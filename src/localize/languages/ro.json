@@ -190,6 +190,7 @@
     "show_sommelier": "Afișează Somelierul AI",
     "show_stats": "Afișează statisticile ceștilor",
     "show_maintenance": "Afișează întreținerea",
+    "hide_offline_controls": "Ascunde comenzile când aparatul este offline",
     "show_settings": "Afișează setările",
     "compact": "Mod compact",
     "scale": "Dimensiunea textului și a pictogramelor",

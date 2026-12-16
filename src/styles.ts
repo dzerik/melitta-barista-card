@@ -1,6 +1,12 @@
 import { css } from "lit";
 
 export const cardStyles = css`
+  dl.retained { margin: 0; padding: 0 16px; max-height: 22rem; overflow: auto; }
+  .retained > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px;
+    padding: 6px 0; border-top: 1px solid var(--divider-color); }
+  .retained dt, .retained dd { margin: 0; overflow-wrap: anywhere; }
+  .retained dd { text-align: end; }
+  .retained time { display: block; font-size: .8em; color: var(--secondary-text-color); }
   :host {
     --mbc-bg: var(--ha-card-background, var(--card-background-color, #1a1a1a));
     --mbc-text: var(--primary-text-color, #e5e5e5);
@@ -52,16 +58,19 @@ export const cardStyles = css`
   .no-device p { margin: 8px 0 0; }
   .no-device .hint { font-size: 0.8em; opacity: 0.6; }
 
+  .machine-controls { border: 0; min-inline-size: 0; padding: 0; margin: 0; }
+  ha-card[data-offline] .stats-section { filter: grayscale(1); }
+  .machine-controls[inert] { filter: grayscale(1); opacity: .85; }
+  .machine-controls[inert] *, .machine-controls[inert] *::after { animation-play-state: paused !important; }
   .offline-section {
     display: flex;
-    flex-direction: column;
     align-items: center;
     gap: 8px;
-    padding: 24px 16px 32px;
+    padding: 8px 16px;
     color: var(--mbc-text2);
     font-size: 0.85em;
   }
-  .offline-section ha-icon { --mdc-icon-size: calc(var(--mbc-scale, 1) * 32px); opacity: 0.3; }
+  .offline-section ha-icon { --mdc-icon-size: calc(var(--mbc-scale, 1) * 20px); }
 
   /* -- Header -- */
   .card-header {
@@ -879,6 +888,8 @@ export const cardStyles = css`
     border: 1px solid var(--mbc-border);
     transition: all 0.2s;
   }
+  .maint-card[data-due] { border-color: var(--warning-color, #d78b00); }
+  .maint-card[data-due] .maint-icon { color: var(--warning-color, #d78b00); }
   .maint-card[data-confirming] {
     border-color: color-mix(in srgb, var(--mbc-error) 30%, transparent);
     background: color-mix(in srgb, var(--mbc-error) 5%, transparent);

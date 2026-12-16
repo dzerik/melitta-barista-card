@@ -190,6 +190,7 @@
     "show_sommelier": "Zobraziť AI someliéra",
     "show_stats": "Zobraziť štatistiky šálok",
     "show_maintenance": "Zobraziť údržbu",
+    "hide_offline_controls": "Skryť ovládanie, keď je kávovar offline",
     "show_settings": "Zobraziť nastavenia",
     "compact": "Kompaktný režim",
     "scale": "Veľkosť textu a ikon",

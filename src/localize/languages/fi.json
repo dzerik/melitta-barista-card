@@ -190,6 +190,7 @@
     "show_sommelier": "Näytä AI-sommelier",
     "show_stats": "Näytä kuppitilastot",
     "show_maintenance": "Näytä huolto",
+    "hide_offline_controls": "Piilota ohjaimet, kun kone ei ole yhteydessä",
     "show_settings": "Näytä asetukset",
     "compact": "Tiivis tila",
     "scale": "Tekstin ja kuvakkeiden koko",

@@ -117,6 +117,7 @@ scale: 1.25
 | `show_freestyle`   | boolean | false         | Show freestyle drink builder                   |
 | `show_sommelier`   | boolean | false         | Show AI Sommelier section                      |
 | `show_stats`       | boolean | false         | Show cup statistics section                    |
+| `hide_offline_controls` | boolean | false | Hide machine controls while disconnected and keep confirmed readings visible |
 | `show_maintenance` | boolean | false         | Show maintenance section                       |
 | `show_settings`    | boolean | false         | Show machine settings section                  |
 | `compact`          | boolean | false         | Compact layout                                 |
@@ -135,6 +136,8 @@ automatically show the classic SVG; `cup_style: classic` restores it explicitly.
 Values outside `0.8`–`2` are clamped.
 
 If you have multiple Melitta machines, use the visual editor dropdown to select the desired device, or set `entity_prefix` manually.
+
+When the machine is offline, the card keeps its layout and dims the machine controls. Recipes and profiles previously seen in this browser are cached per Home Assistant user and machine. The controls become available again when live status returns. A compatible integration exposes the last confirmed readings in the card. Status shows identity, recipes show MyCoffee slots, statistics show counters, maintenance shows care progress and warnings, and settings show stored values. Additional readings appear beside their corresponding section with the time of the latest successful read or acknowledged write.
 
 ## Localization
 
