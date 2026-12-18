@@ -58,8 +58,10 @@ describe("isChangedAtMachine", () => {
   const curTwo = (portion: number) => ({ ...cur(), c2_process: "milk", c2_portion_ml: portion });
   it("detects change only in c2", () => expect(isChangedAtMachine(two(100), curTwo(80))).toBe(true));
   it("false when c1 and c2 equal", () => expect(isChangedAtMachine(two(100), curTwo(100))).toBe(false));
-  it("empty snapshot c2 vs present current c2 counts as changed", () =>
-    expect(isChangedAtMachine(fav(), curTwo(100))).toBe(true));
+  it("empty snapshot c2 never counts as changed", () => {
+    expect(isChangedAtMachine(fav(), curTwo(100))).toBe(false);
+    expect(isChangedAtMachine(fav({ snapshot: { ...fav().snapshot!, c2: null as never } }), curTwo(100))).toBe(false);
+  });
   it("false when equal", () => expect(isChangedAtMachine(fav(), cur())).toBe(false));
   it("false without snapshot or current", () => {
     expect(isChangedAtMachine(fav({ snapshot: null }), cur(155))).toBe(false);
@@ -110,4 +112,33 @@ describe("subscribeFavorites", () => {
     const off = await subscribeFavorites({} as never, "e1", vi.fn());
     expect(() => off()).not.toThrow();
   });
+});
+
+describe("isChangedAtMachine with real data shapes", () => {
+  const espresso: Favorite = {
+    id: "e", source: { kind: "recipe", recipe_type: 0 },
+    snapshot: {
+      name: "Espresso", recipe_type: 0,
+      c1: { process: "coffee", intensity: "medium", aroma: "standard", temperature: "normal", shots: "one", portion_ml: 40 },
+      c2: { process: "none", intensity: "medium", aroma: "standard", temperature: "normal", shots: "none", portion_ml: 0 },
+    },
+  };
+  const live = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
+    c1_process: "coffee", c1_intensity: "medium", c1_aroma: "standard", c1_temperature: "normal",
+    c1_shots: 1, c1_portion_ml: 40,
+    c2_process: "none", c2_intensity: "medium", c2_aroma: "standard", c2_temperature: "normal",
+    c2_shots: 0, c2_portion_ml: 0,
+    configured_recipe: { type: 0, name: "Espresso", name_key: "k" },
+    ...over,
+  });
+  it("equal -> false", () => expect(isChangedAtMachine(espresso, live())).toBe(false));
+  it("portion 40 -> 35 -> true", () => expect(isChangedAtMachine(espresso, live({ c1_portion_ml: 35 }))).toBe(true));
+  it("other configured type -> true", () =>
+    expect(isChangedAtMachine(espresso, live({ configured_recipe: { type: 3, name: "X", name_key: "k" } }))).toBe(true));
+  it("no configured_recipe, otherwise equal -> false", () =>
+    expect(isChangedAtMachine(espresso, live({ configured_recipe: undefined }))).toBe(false));
+  it("c2 shots 0 -> 1 with milk -> true", () =>
+    expect(isChangedAtMachine(espresso, live({ c2_process: "milk", c2_shots: 1 }))).toBe(true));
+  it("favoriteLabel uses configured_recipe name", () =>
+    expect(favoriteLabel(fav(), live({ configured_recipe: { type: 0, name: "Live Name", name_key: "k" } }), {}, (c) => c)).toBe("Live Name"));
 });

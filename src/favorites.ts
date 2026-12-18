@@ -1,6 +1,7 @@
 // Cross-profile favorites: model helpers. The websocket client lives in api.ts.
 
 import type { UiContract } from "./contract";
+import { SHOTS_TO_STRING } from "./recipe";
 
 export const MAX_FAVORITES = 8;
 
@@ -60,15 +61,29 @@ export function recipeSourceForName(
 
 const COMPARED = ["process", "intensity", "aroma", "temperature", "shots", "portion_ml"] as const;
 
-export function isChangedAtMachine(
-  fav: Favorite, current: Record<string, unknown> | undefined,
-): boolean {
+type Rec = Record<string, unknown>;
+
+function configuredRecipe(current: Rec): { type?: number; name?: string } | undefined {
+  return current.configured_recipe as { type?: number; name?: string } | undefined;
+}
+
+/** Live value in snapshot token format (shots arrive as numbers 0-3 on the card). */
+function liveValue(current: Rec, comp: "c1" | "c2", key: string): unknown {
+  const v = current[`${comp}_${key}`];
+  return key === "shots" && typeof v === "number" ? SHOTS_TO_STRING[v] : v;
+}
+
+export function isChangedAtMachine(fav: Favorite, current: Rec | undefined): boolean {
   const snap = fav.snapshot;
   if (!snap || !current) return false;
-  if (snap.recipe_type !== current.recipe_type) return true;
-  // c2 may be null/empty in the snapshot: then only absent current c2_* values match.
-  const c2 = snap.c2 ?? {};
-  return COMPARED.some((k) => snap.c1[k] !== current[`c1_${k}`] || c2[k] !== current[`c2_${k}`]);
+  const liveType = current.recipe_type ?? configuredRecipe(current)?.type;
+  if (liveType !== undefined && snap.recipe_type !== liveType) return true;
+  // Only keys present in the snapshot component are compared; a missing or
+  // empty snapshot component never yields a false "changed".
+  return (["c1", "c2"] as const).some((comp) => {
+    const saved = snap[comp] ?? {};
+    return COMPARED.some((k) => saved[k] !== undefined && saved[k] !== liveValue(current, comp, k));
+  });
 }
 
 export function favoriteLabel(
@@ -78,7 +93,8 @@ export function favoriteLabel(
   localizeCategory: (category: string) => string,
   contract?: UiContract | null,
 ): string {
-  if (typeof current?.name === "string" && current.name) return current.name;
+  const liveName = current?.name ?? (current ? configuredRecipe(current)?.name : undefined);
+  if (typeof liveName === "string" && liveName) return liveName;
   if (fav.snapshot?.name) return fav.snapshot.name;
   const s = fav.source;
   if (s.kind === "directkey") {
