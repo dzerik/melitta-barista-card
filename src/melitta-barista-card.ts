@@ -11,7 +11,6 @@ import {
   OTHER_ACTIONS,
   LONG_PRESS_MS,
   MAINT_BUSY_RESET_MS,
-  DK_LABELS,
 } from "./const";
 import type {
   MelittaCardConfig,
@@ -35,18 +34,9 @@ import {
 } from "./sections/status";
 import { renderDirectKey } from "./sections/directkey";
 import { renderRecipes, renderProfileTabs } from "./sections/recipes";
-import { renderFavorites } from "./sections/favorites";
-import type { StarProps } from "./sections/favorite-star";
-import { FavoritesController, favoritesView } from "./favorites-controller";
-import {
-  MAX_FAVORITES,
-  findFavorite,
-  recipeSourceForName,
-  supportsFavorites,
-  type DirectKeyCategory,
-  type Favorite,
-  type FavoriteSource,
-} from "./favorites";
+import { renderFavorites, renderFavoriteIcon } from "./sections/favorites";
+import { FavoritesController, favoritesView, profileModel } from "./favorites-controller";
+import { recipeSourceForName, supportsFavorites, type DirectKeyCategory } from "./favorites";
 import { renderReadings, visibleReadings } from "./sections/retained";
 import { careNotices } from "./care-notices";
 import { CareArm, careTarget, pressCareAction, type CareTargetContext } from "./care-start";
@@ -85,7 +75,6 @@ import {
 } from "./server-i18n";
 import { buildBrandBadge } from "./brand-badge";
 import { renderDrinkIcon } from "./drink-icon";
-import { computeIconGeometry, type IconSpec } from "./icons";
 import { normalizeCupStyle } from "./glass-model";
 import { brewEventIcon, freestylePreviewSpec } from "./freestyle-preview";
 import { freestyleCup } from "./freestyle-cup";
@@ -189,6 +178,7 @@ export class MelittaBaristaCard extends LitElement {
   private _dkModelFor: UiContract | null = null;
   private _dkModelCached: DirectKeyModel | null = null;
   private _fav = new FavoritesController(() => this.requestUpdate());
+  private _favProfilesCache: ReturnType<typeof profileModel> | null = null;
 
   private _dkModel(): DirectKeyModel {
     if (this._dkModelCached === null || this._dkModelFor !== this._contract) {
@@ -890,6 +880,7 @@ export class MelittaBaristaCard extends LitElement {
 
   protected render() {
     if (!this.hass || !this._config) return nothing;
+    this._favProfilesCache = null;
     const prefix = this._getPrefix();
     if (!prefix) {
       return html`<ha-card style=${this._scaleStyle()}>${renderNoDevice()}</ha-card>`;
@@ -1016,44 +1007,31 @@ export class MelittaBaristaCard extends LitElement {
 
   // -- Favorites (docking to FavoritesController) --
 
-  private _favoritesEnabled(): boolean {
-    return this._config?.show_favorites !== false && supportsFavorites(this._contract);
-  }
-
   private _syncFavorites(): void {
-    this._fav.connect(this.hass, this._bridge?.entry_id, this._favoritesEnabled());
+    this._favProfilesCache = null;
+    this._fav.connect(this.hass, this._bridge?.entry_id,
+      this._config?.show_favorites !== false && supportsFavorites(this._contract));
   }
 
-  private _favoriteList(): Favorite[] {
-    return this._favoritesEnabled() ? this._fav.payload?.favorites ?? [] : [];
-  }
-
-  private _profileTabCount(): number {
+  /** Slots are resolved once per render pass (cache dropped by render and willUpdate). */
+  private _favProfiles() {
+    if (this._favProfilesCache) return this._favProfilesCache;
     const model = this._dkModel();
-    if (model.profiles !== null && this._getPrefix()) {
-      return resolveProfileSlots(model.profiles, (domain, suffix) =>
-        this._menu.display(this._entity(domain, suffix), this._offline)?.state)
-        .filter((slot) => slot.visible).length;
-    }
-    return this._profileOptions().length;
-  }
-
-  /** The tab exists only inside a profile bar, so show_profiles: false has none. */
-  private _favoritesTabShown(): boolean {
-    return this._config.show_profiles === true && this._favoriteList().length > 0 && this._profileTabCount() >= 1;
-  }
-
-  private _favoritesTabActive(): boolean {
-    return this._favoritesTabShown() && this._fav.tabActive;
+    const options = this._profileOptions();
+    const tabs = model.profiles !== null && this._getPrefix()
+      ? buildProfileTabs(resolveProfileSlots(model.profiles, (domain, suffix) =>
+        this._menu.display(this._entity(domain, suffix), this._offline)?.state),
+      options, this._selectedProfile())
+      : null;
+    return (this._favProfilesCache = profileModel(tabs, options));
   }
 
   private _favoritesTabProps() {
-    if (!this._favoritesTabShown()) return undefined;
-    return {
-      active: this._fav.tabActive,
-      label: localize("favorites.title"),
-      onSelect: () => this._fav.selectTab(),
-    };
+    return this._fav.tabProps(this._config.show_profiles === true, this._favProfiles().count);
+  }
+
+  private _favoritesTabActive(): boolean {
+    return this._favoritesTabProps()?.active === true;
   }
 
   /** Tab tap: leaves the favorites tab; HA's profile only changes for another profile. */
@@ -1063,90 +1041,29 @@ export class MelittaBaristaCard extends LitElement {
     this._selectProfile(slot);
   }
 
-  private _favWrite(call: (hass: HomeAssistant, entryId: string) => Promise<unknown>): void {
-    const entryId = this._bridge?.entry_id;
-    if (!entryId) return;
-    this._fav.write(() => call(this.hass, entryId));
-  }
-
-  private _favoriteStar(source: FavoriteSource | null, drink: string): StarProps | null {
-    const payload = this._favoritesEnabled() ? this._fav.payload : null;
-    if (!payload || !source) return null;
-    const existing = findFavorite(payload.favorites, source);
-    const full = payload.favorites.length >= (payload.max ?? MAX_FAVORITES);
-    return {
-      active: existing !== undefined,
-      disabled: existing === undefined && full,
-      label: existing
-        ? localize("favorites.remove_star", { drink })
-        : full ? localize("favorites.full_star", { max: payload.max ?? MAX_FAVORITES })
-          : localize("favorites.add_star", { drink }),
-      onToggle: () => this._favWrite((hass, entryId) => existing
-        ? api.removeFavorite(hass, entryId, existing.id)
-        : api.addFavorite(hass, entryId, source)),
-    };
-  }
-
-  private _onFavoriteTile(id: string): void {
-    if (this._fav.selectedId !== id) { this._fav.select(id); return; }
-    const twoCups = this._twoCups;
-    this._favWrite((hass, entryId) => api.brewFavorite(hass, entryId, id, twoCups));
-  }
-
-  private _profileNames(): Record<number, string> {
-    const names: Record<number, string> = {};
-    this._profileOptions().forEach((option, slot) => { names[slot] = option; });
-    const model = this._dkModel();
-    if (model.profiles !== null && this._getPrefix()) {
-      const slots = resolveProfileSlots(model.profiles, (domain, suffix) =>
-        this._menu.display(this._entity(domain, suffix), this._offline)?.state);
-      for (const tab of buildProfileTabs(slots, this._profileOptions(), this._selectedProfile())) {
-        names[tab.slot] = tab.label;
-      }
-    }
-    return names;
-  }
-
-  private _renderFavoriteIcon(fav: Favorite, size: number, uid: string, label: string) {
-    const s = fav.source;
-    if (s.kind === "recipe") return this._renderRecipeIcon(label, size, uid);
-    const spec = this._dkIcons?.[s.profile]?.[s.category];
-    if (spec && typeof spec === "object" && computeIconGeometry(spec as IconSpec, 48) !== null) {
-      return renderDrinkIcon(spec as IconSpec, size, uid, this._config.cup_style);
-    }
-    return renderDrinkIcon(undefined, size, uid, this._config.cup_style,
-      DK_LABELS[s.category as keyof typeof DK_LABELS] ?? s.category);
-  }
-
   private _renderFavorites() {
-    const notice = this._fav.notice
-      ? html`<div class="fav-notice" role="alert">${this._fav.notice}</div>` : nothing;
-    const favorites = this._favoriteList();
-    if (favorites.length === 0) return notice;
-    const tabShown = this._favoritesTabShown();
-    if (tabShown && !this._fav.tabActive) return notice;
+    const fav = this._fav;
+    const notice = fav.notice
+      ? html`<div class="fav-notice" role="alert">${fav.notice}</div>` : nothing;
+    const tab = this._favoritesTabProps();
+    if (fav.favorites.length === 0 || tab?.active === false) return notice;
     const contractMode = this._dkModel().source === "contract";
-    const view = favoritesView(favorites, {
+    const view = favoritesView(fav.favorites, {
       contract: this._contract,
       dk: this._getDirectKeyData(),
-      profileNames: this._profileNames(),
+      recipes: this._recipeEntity()?.attributes?.recipes,
+      profileNames: this._favProfiles().names,
       localizeCategory: (category) => directKeyCategoryLabel(category, contractMode),
     });
-    return html`${notice}${renderFavorites({
-      favorites,
-      ...view,
-      selectedId: this._fav.selectedId,
+    return html`${notice}${renderFavorites(fav.sectionProps(view, {
       twoCups: this._twoCups,
-      sorting: this._fav.sorting,
-      withHeading: !tabShown,
-      onTileClick: (id) => this._onFavoriteTile(id),
+      withHeading: !tab,
       onToggleTwoCups: () => { this._twoCups = !this._twoCups; },
-      onAcceptChange: (id) => this._favWrite((hass, entryId) => api.refreshFavoriteSnapshot(hass, entryId, id)),
-      onToggleSorting: () => this._fav.toggleSorting(),
-      onReorder: (ids) => this._favWrite((hass, entryId) => api.reorderFavorites(
-        hass, entryId, ids, this._fav.payload?.revision ?? "")),
-      renderIcon: (fav, size, uid) => this._renderFavoriteIcon(fav, size, uid, view.labels[fav.id]),
-    })}`;
+      renderIcon: (f, size, uid) => renderFavoriteIcon(f, view.labels[f.id], size, uid, {
+        dkIcons: this._dkIcons, cupStyle: this._config.cup_style,
+        recipeIcon: (name, sz, id) => this._renderRecipeIcon(name, sz, id),
+      }),
+    }))}`;
   }
 
   /**
@@ -1193,7 +1110,7 @@ export class MelittaBaristaCard extends LitElement {
       favoriteFor: (cat) => {
         const recipe = dk.profiles[dk.activeProfile]?.[cat];
         if (!recipe) return null;
-        return this._favoriteStar(
+        return this._fav.starProps(
           { kind: "directkey", profile: dk.activeProfile, category: cat as DirectKeyCategory },
           directKeyRecipeLabel(cat, recipe, this._dkModel().source === "contract"),
         );
@@ -1211,7 +1128,7 @@ export class MelittaBaristaCard extends LitElement {
       dkActive: this._selectedDk !== null || this._fav.selectedId !== null,
       onSelect: (name) => this._selectRecipe(name),
       onBrew: () => this._brew(),
-      favoriteFor: (name) => this._favoriteStar(recipeSourceForName(name, this._contract), name),
+      favoriteFor: (name) => this._fav.starProps(recipeSourceForName(name, this._contract), name),
       renderIcon: (name, size, uid) => this._renderRecipeIcon(name, size, uid),
     });
   }

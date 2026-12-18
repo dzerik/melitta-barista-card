@@ -1,6 +1,10 @@
 // Favorites tab: tile grid of the cross-profile favorites plus the tab itself.
 
 import { html, nothing, TemplateResult } from "lit";
+import { DK_LABELS } from "../const";
+import { renderDrinkIcon } from "../drink-icon";
+import type { CupStyle } from "../glass-model";
+import { computeIconGeometry, type IconSpec } from "../icons";
 import type { Favorite } from "../favorites";
 import { localize } from "../localize/localize";
 
@@ -86,4 +90,25 @@ export function renderFavorites(props: FavoritesSectionProps): TemplateResult | 
       </button>
     </div>
   `;
+}
+
+export interface FavoriteIconDeps {
+  /** Composition icon specs per profile and category (from recipes/list). */
+  dkIcons: Record<number, Record<string, unknown>> | null;
+  cupStyle?: CupStyle;
+  recipeIcon: (name: string, size: number, uid: string) => TemplateResult;
+}
+
+/** Same preference order as a DirectKey tile: composition spec, then category glyph. */
+export function renderFavoriteIcon(
+  fav: Favorite, label: string, size: number, uid: string, deps: FavoriteIconDeps,
+): TemplateResult {
+  const s = fav.source;
+  if (s.kind === "recipe") return deps.recipeIcon(label, size, uid);
+  const spec = deps.dkIcons?.[s.profile]?.[s.category];
+  if (spec && typeof spec === "object" && computeIconGeometry(spec as IconSpec, 48) !== null) {
+    return renderDrinkIcon(spec as IconSpec, size, uid, deps.cupStyle);
+  }
+  return renderDrinkIcon(undefined, size, uid, deps.cupStyle,
+    DK_LABELS[s.category as keyof typeof DK_LABELS] ?? s.category);
 }

@@ -4,6 +4,7 @@ import type { Favorite, FavoritesPayload } from "../src/favorites";
 
 vi.hoisted(() => Object.assign(globalThis, { window: { customCards: [] } }));
 import { MelittaBaristaCard } from "../src/melitta-barista-card";
+import { FavoritesController } from "../src/favorites-controller";
 
 type Card = any; // private card API under test
 
@@ -106,19 +107,27 @@ function setup(opts: Opts = {}) {
   return { card, callService, callWS, subscribeMessage, unsub, deliver, profileTabs, full };
 }
 
-const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-afterEach(() => { consoleError.mockClear(); vi.useRealTimers(); });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe("favorites tab", () => {
   it("has no tab without favorites, then leads the bar and is active after the first list", async () => {
     const t = setup();
     expect(t.profileTabs()).not.toContain("Favorites");
-    await t.deliver(payload([]));
-    expect(t.profileTabs()).not.toContain("Favorites");
     await t.deliver(payload([dkFav("f1", 1)]));
     const html = t.profileTabs();
     expect(html.indexOf("Favorites")).toBeLessThan(html.indexOf("My Coffee"));
     expect(t.card._favoritesTabProps().active).toBe(true);
+  });
+
+  it("an empty first list means later favorites add the tab but do not switch to it", async () => {
+    const t = setup();
+    await t.deliver(payload([]));
+    expect(t.profileTabs()).not.toContain("Favorites");
+    t.subscribeMessage.mock.calls[0][0](payload([dkFav("f1", 1)]));
+    expect(t.profileTabs()).toContain("Favorites");
+    expect(t.card._favoritesTabProps().active).toBe(false);
+    expect(t.full()).not.toContain("fav-grid");
+    expect(t.full()).toContain('class="dk-grid"');
   });
 
   it("shows the bar for one profile plus favorites, but not for one profile alone", async () => {
@@ -197,11 +206,25 @@ describe("stars", () => {
     const t = setup();
     await vi.advanceTimersByTimeAsync(0);
     t.subscribeMessage.mock.calls[0][0](payload([]));
-    const tile = stars(t.card._renderDirectKey())[0];
-    starDown(tile)(evt());
+    const grid = t.card._renderDirectKey();
+    // Structure: the star is a sibling after the tile's closing tag, so a
+    // press on it can never reach the tile's long-press listeners (a star
+    // nested in the tile would fail the depth check).
+    const html = markup(grid);
+    const at = html.indexOf('class="fav-star"');
+    expect(at).toBeGreaterThan(-1);
+    const before = html.slice(0, at);
+    // Only the star's own opening tag is unmatched at this point.
+    expect((before.match(/<button\b/g) ?? []).length - (before.match(/<\/button>/g) ?? []).length).toBe(1);
+    // Behaviour: the press stops at the star; only the tile's own handler starts the timer.
+    const e = evt();
+    starDown(stars(grid)[0])(e);
+    expect(e.stopPropagation).toHaveBeenCalled();
     vi.advanceTimersByTime(600);
     expect(t.card._editDk).toBeNull();
     expect(t.card._dkLongPressTimer).toBeNull();
+    handlers(grid, "pointerdown")[0]();
+    expect(t.card._dkLongPressTimer).not.toBeNull();
   });
 
   it("never nests a button inside a button", async () => {
@@ -311,6 +334,7 @@ describe("favorite tiles", () => {
 
 describe("gating", () => {
   it("without supports_favorites there is no feed, no star, no tab and no error", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const t = setup({ favorites: false });
     await flush();
     expect(t.subscribeMessage).not.toHaveBeenCalled();
@@ -334,6 +358,82 @@ describe("gating", () => {
     expect(html).toContain("Favorites</div>");
     expect(html).toContain('class="dk-grid"');
     expect(html.indexOf("fav-grid")).toBeLessThan(html.indexOf('class="dk-grid"'));
+  });
+});
+
+describe("favorites compared against the base recipe", () => {
+  const baseFav = (snapshot: Favorite["snapshot"]): Favorite =>
+    ({ id: "r1", source: { kind: "recipe", recipe_type: 0 }, snapshot });
+  const live = { c1_process: "coffee", c1_intensity: "strong", c1_aroma: "standard", c1_temperature: "normal",
+    c1_shots: "one", c1_portion_ml: 80, c2_process: "none", c2_intensity: "medium", c2_aroma: "standard",
+    c2_temperature: "normal", c2_shots: "none", c2_portion_ml: 0, icon: null };
+  const withRecipes = (entry: unknown) => ({ hass: { states: {
+    "sensor.machine_connection": { state: "Connected", attributes: {
+      entry_id: "e1", contract_version: 1, contract_fingerprint: "fp", connected: true } },
+    "sensor.machine_state": { state: "Ready", attributes: {} },
+    "select.machine_recipe": { state: "Espresso", attributes: { options: ["Espresso"], recipes: { Espresso: entry } } },
+    "select.machine_profile": { state: "Anna", attributes: { options: ["My Coffee", "Anna"], active_profile: 1 } },
+  } } });
+
+  it("shows no hint while the recipe matches", async () => {
+    const t = setup(withRecipes(live));
+    await t.deliver(payload([baseFav(SNAP)]));
+    expect(markup(t.card._renderFavorites())).not.toContain("Changed at the machine");
+  });
+
+  it("shows the hint when a value differs", async () => {
+    const t = setup(withRecipes({ ...live, c1_portion_ml: 120 }));
+    await t.deliver(payload([baseFav(SNAP)]));
+    expect(markup(t.card._renderFavorites())).toContain("Changed at the machine");
+  });
+
+  it("shows no hint when the recipe has no entry", async () => {
+    const t = setup(withRecipes(undefined));
+    await t.deliver(payload([baseFav(SNAP)]));
+    expect(markup(t.card._renderFavorites())).not.toContain("Changed at the machine");
+  });
+});
+
+describe("FavoritesController subscription", () => {
+  const deferred = () => {
+    let resolve!: (u: () => void) => void;
+    const promise = new Promise<() => void>((r) => { resolve = r; });
+    return { promise, resolve };
+  };
+
+  it("drops a pending subscription when entry or enabled changes, keeping exactly one active", async () => {
+    const pending = [deferred(), deferred(), deferred()];
+    const unsubs = [vi.fn(), vi.fn(), vi.fn()];
+    const subscribeMessage = vi.fn()
+      .mockReturnValueOnce(pending[0].promise).mockReturnValueOnce(pending[1].promise)
+      .mockReturnValueOnce(pending[2].promise);
+    const hass = { connection: { subscribeMessage } } as never;
+    const c = new FavoritesController(() => {});
+    c.connect(hass, "e1", true);
+    c.connect(hass, "e2", true);   // entry changes while e1 is pending
+    c.connect(hass, "e2", false);  // disabled while e2 is pending
+    c.connect(hass, "e2", true);   // enabled again: a third request
+    pending.forEach((p, i) => p.resolve(unsubs[i]));
+    await flush();
+    expect(subscribeMessage).toHaveBeenCalledTimes(3);
+    expect(unsubs[0]).toHaveBeenCalledOnce();
+    expect(unsubs[1]).toHaveBeenCalledOnce();
+    expect(unsubs[2]).not.toHaveBeenCalled();
+    c.disconnect();
+    expect(unsubs[2]).toHaveBeenCalledOnce();
+  });
+
+  it("ignores payloads of a replaced subscription", async () => {
+    const subscribeMessage = vi.fn().mockResolvedValue(() => {});
+    const hass = { connection: { subscribeMessage } } as never;
+    const c = new FavoritesController(() => {});
+    c.connect(hass, "e1", true);
+    c.connect(hass, "e2", true);
+    await flush();
+    subscribeMessage.mock.calls[0][0](payload([dkFav("old", 1)]));
+    expect(c.payload).toBeNull();
+    subscribeMessage.mock.calls[1][0](payload([dkFav("new", 1)]));
+    expect(c.favorites.map((f) => f.id)).toEqual(["new"]);
   });
 });
 

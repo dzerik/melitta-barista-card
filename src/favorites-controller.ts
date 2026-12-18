@@ -2,15 +2,20 @@
 // docks to this: it forwards hass/entry id/enabled and renders what is here.
 
 import type { HomeAssistant } from "custom-card-helpers";
-import { subscribeFavorites } from "./api";
+import * as api from "./api";
 import {
+  MAX_FAVORITES,
   favoriteLabel,
+  findFavorite,
   isChangedAtMachine,
   type Favorite,
+  type FavoriteSource,
   type FavoritesPayload,
 } from "./favorites";
 import type { UiContract } from "./contract";
 import type { DirectKeyData } from "./types";
+import type { StarProps } from "./sections/favorite-star";
+import type { FavoritesSectionProps, FavoritesTabProps } from "./sections/favorites";
 import { localize, localizeOptional } from "./localize/localize";
 
 const NOTICE_MS = 6000;
@@ -26,6 +31,7 @@ export class FavoritesController {
   notice: string | null = null;
 
   private _gen = 0;
+  private _hass: HomeAssistant | undefined;
   private _key: string | null = null;
   private _unsub: (() => void) | null = null;
   private _noticeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -34,6 +40,7 @@ export class FavoritesController {
 
   /** Idempotent: call on every update; only an entry/enabled change acts. */
   connect(hass: HomeAssistant | undefined, entryId: string | null | undefined, enabled: boolean): void {
+    this._hass = hass;
     const key = enabled && hass && entryId ? entryId : null;
     if (key === this._key) return;
     this._teardown();
@@ -41,7 +48,7 @@ export class FavoritesController {
     this._resetState();
     if (key === null || !hass) return;
     const gen = this._gen;
-    subscribeFavorites(hass, key, (p) => {
+    api.subscribeFavorites(hass, key, (p) => {
       if (gen === this._gen) this._onPayload(p);
     }).then((unsub) => {
       // The card left (or moved to another entry) while the request was open.
@@ -54,6 +61,76 @@ export class FavoritesController {
     this._teardown();
     this._key = null;
     this._resetState();
+  }
+
+  get favorites(): Favorite[] {
+    return this.payload?.favorites ?? [];
+  }
+
+  /** The tab lives inside the profile bar: no bar (show_profiles: false) means no tab. */
+  tabShown(showProfiles: boolean, profileTabCount: number): boolean {
+    return showProfiles && this.favorites.length > 0 && profileTabCount >= 1;
+  }
+
+  /** Props of the leftmost tab, or undefined while there is none. */
+  tabProps(showProfiles: boolean, profileTabCount: number): FavoritesTabProps | undefined {
+    if (!this.tabShown(showProfiles, profileTabCount)) return undefined;
+    return { active: this.tabActive, label: localize("favorites.title"), onSelect: () => this.selectTab() };
+  }
+
+  /** Props of the tile grid; the card contributes only what it owns. */
+  sectionProps(
+    view: FavoritesView,
+    ui: Pick<FavoritesSectionProps, "twoCups" | "withHeading" | "onToggleTwoCups" | "renderIcon">,
+  ): FavoritesSectionProps {
+    return {
+      favorites: this.favorites, ...view, ...ui,
+      selectedId: this.selectedId,
+      sorting: this.sorting,
+      onTileClick: (id) => this.tap(id, ui.twoCups),
+      onAcceptChange: (id) => this.accept(id),
+      onToggleSorting: () => this.toggleSorting(),
+      onReorder: (ids) => this.reorder(ids),
+    };
+  }
+
+  /** Star state for a tile; null while no feed exists or the tile has no source. */
+  starProps(source: FavoriteSource | null, drink: string): StarProps | null {
+    const payload = this.payload;
+    if (!payload || !source) return null;
+    const existing = findFavorite(payload.favorites, source);
+    const max = payload.max ?? MAX_FAVORITES;
+    const full = payload.favorites.length >= max;
+    return {
+      active: existing !== undefined,
+      disabled: existing === undefined && full,
+      label: existing
+        ? localize("favorites.remove_star", { drink })
+        : full ? localize("favorites.full_star", { max }) : localize("favorites.add_star", { drink }),
+      onToggle: () => this._call((hass, entryId) => existing
+        ? api.removeFavorite(hass, entryId, existing.id)
+        : api.addFavorite(hass, entryId, source)),
+    };
+  }
+
+  /** First tap selects the favorite, the second brews it. */
+  tap(id: string, twoCups: boolean): void {
+    if (this.selectedId !== id) { this.select(id); return; }
+    this._call((hass, entryId) => api.brewFavorite(hass, entryId, id, twoCups));
+  }
+
+  accept(id: string): void {
+    this._call((hass, entryId) => api.refreshFavoriteSnapshot(hass, entryId, id));
+  }
+
+  reorder(ids: string[]): void {
+    this._call((hass, entryId) => api.reorderFavorites(hass, entryId, ids, this.payload?.revision ?? ""));
+  }
+
+  private _call(fn: (hass: HomeAssistant, entryId: string) => Promise<unknown>): void {
+    const hass = this._hass;
+    const entryId = this._key;
+    if (hass && entryId) this.write(() => fn(hass, entryId));
   }
 
   /** The favorites tab itself was tapped. */
@@ -116,15 +193,16 @@ export class FavoritesController {
 
   private _onPayload(p: FavoritesPayload): void {
     this.payload = p;
+    // Only the very first list may move the user; later ones (e.g. from
+    // another device) never do, even if the first one was empty.
+    const first = !this.initialSwitchDone;
+    this.initialSwitchDone = true;
     if (p.favorites.length === 0) {
       this.tabActive = false;
       this.selectedId = null;
       this.sorting = false;
     } else {
-      if (!this.initialSwitchDone) {
-        this.initialSwitchDone = true;
-        if (!this.tabTouched) this.tabActive = true;
-      }
+      if (first && !this.tabTouched) this.tabActive = true;
       if (this.selectedId !== null && !p.favorites.some((f) => f.id === this.selectedId)) {
         this.selectedId = null;
       }
@@ -154,6 +232,8 @@ export class FavoritesController {
 export interface FavoritesViewContext {
   contract: UiContract | null;
   dk: DirectKeyData | null;
+  /** The `recipes` attribute of the recipe select (object keyed by recipe name). */
+  recipes?: unknown;
   /** Current profile names by slot (renamed profiles show their new name). */
   profileNames: Record<number, string>;
   localizeCategory: (category: string) => string;
@@ -167,17 +247,35 @@ export interface FavoritesView {
 
 type Rec = Record<string, unknown>;
 
-/** Live DirectKey slot of a favorite; base recipes have no live data on the card. */
-export function liveFor(fav: Favorite, dk: DirectKeyData | null): Rec | undefined {
+/**
+ * Live data of a favorite's source: the DirectKey slot, or the base recipe's
+ * entry in the select's `recipes` attribute (same names as contract.recipes).
+ */
+export function liveFor(
+  fav: Favorite, dk: DirectKeyData | null, recipes?: unknown, contract?: UiContract | null,
+): Rec | undefined {
   const s = fav.source;
-  if (s.kind !== "directkey") return undefined;
-  return dk?.profiles[s.profile]?.[s.category] as unknown as Rec | undefined;
+  if (s.kind === "directkey") return dk?.profiles[s.profile]?.[s.category] as unknown as Rec | undefined;
+  const name = contract?.recipes?.find((r) => r.recipe_id - 200 === s.recipe_type)?.name;
+  if (!name || typeof recipes !== "object" || recipes === null || Array.isArray(recipes)) return undefined;
+  const entry = (recipes as Rec)[name];
+  return typeof entry === "object" && entry !== null ? entry as Rec : undefined;
+}
+
+/** Tab count and current names by slot, from the resolved tabs (null = legacy options only). */
+export function profileModel(
+  tabs: { slot: number; label: string }[] | null, options: string[],
+): { count: number; names: Record<number, string> } {
+  const names: Record<number, string> = {};
+  options.forEach((option, slot) => { names[slot] = option; });
+  for (const tab of tabs ?? []) names[tab.slot] = tab.label;
+  return { count: tabs ? tabs.length : options.length, names };
 }
 
 export function favoritesView(favorites: Favorite[], ctx: FavoritesViewContext): FavoritesView {
   const view: FavoritesView = { labels: {}, changed: {}, missingSnapshot: {} };
   for (const fav of favorites) {
-    const live = liveFor(fav, ctx.dk);
+    const live = liveFor(fav, ctx.dk, ctx.recipes, ctx.contract);
     view.labels[fav.id] = favoriteLabel(fav, live, ctx.profileNames, ctx.localizeCategory, ctx.contract);
     view.changed[fav.id] = isChangedAtMachine(fav, live);
     view.missingSnapshot[fav.id] = fav.snapshot === null;
