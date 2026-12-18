@@ -73,8 +73,14 @@ interface PointerLike {
   clientX: number;
   clientY: number;
   currentTarget: unknown;
+  isPrimary?: boolean;
+  pointerType?: string;
+  button?: number;
   preventDefault?: () => void;
 }
+
+/** A second finger never drives the drag. */
+const secondary = (e: PointerLike) => e.isPrimary === false;
 
 /** Drop target under the pointer, from the favorite tiles' bounding rects only (no elementFromPoint: shadow DOM). */
 function targetUnder(e: PointerLike): number | null {
@@ -86,7 +92,7 @@ function targetUnder(e: PointerLike): number | null {
 
 function dragHandlers(props: FavoritesSectionProps, id: string, index: number) {
   const end = (e: PointerLike, drop: boolean) => {
-    if (props.dragId !== id) return;
+    if (props.dragId !== id || secondary(e)) return;
     const to = drop ? targetUnder(e) : null;
     try { (e.currentTarget as Element).releasePointerCapture?.(e.pointerId); } catch { /* already released */ }
     if (to !== null && to !== index) {
@@ -96,12 +102,14 @@ function dragHandlers(props: FavoritesSectionProps, id: string, index: number) {
   };
   return {
     down: (e: PointerLike) => {
+      // Only the primary pointer, and for a mouse only the main button.
+      if (secondary(e) || (e.pointerType === "mouse" && e.button !== 0)) return;
       if (e.preventDefault) e.preventDefault();
       (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
       props.onDragStart(id);
     },
     move: (e: PointerLike) => {
-      if (props.dragId !== id) return;
+      if (props.dragId !== id || secondary(e)) return;
       props.onDragOver(targetUnder(e));
     },
     up: (e: PointerLike) => end(e, true),

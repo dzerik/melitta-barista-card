@@ -146,6 +146,32 @@ describe("drag with pointer events", () => {
     expect(p.onDragStart).toHaveBeenCalledWith("a");
   });
 
+  it("starts a drag only for the primary pointer and the main button", () => {
+    for (const extra of [{ isPrimary: false }, { pointerType: "mouse", button: 2 }, { pointerType: "mouse", button: 1 }]) {
+      const p = props(); const t = fakeTile();
+      const e = { ...t.ev(50, 50), ...extra };
+      down(p, 0)(e);
+      expect(p.onDragStart, JSON.stringify(extra)).not.toHaveBeenCalled();
+      expect(t.el.setPointerCapture).not.toHaveBeenCalled();
+      expect(e.preventDefault).not.toHaveBeenCalled();
+    }
+    for (const extra of [{ isPrimary: true, pointerType: "touch", button: 0 }, { isPrimary: true, pointerType: "mouse", button: 0 }]) {
+      const p = props(); const t = fakeTile();
+      down(p, 0)({ ...t.ev(50, 50), ...extra });
+      expect(p.onDragStart, JSON.stringify(extra)).toHaveBeenCalledWith("a");
+    }
+  });
+
+  it("a second finger neither moves nor drops the running drag", () => {
+    const p = props({ dragId: "a" }); const t = fakeTile();
+    move(p, 0)({ ...t.ev(250, 50), isPrimary: false });
+    up(p, 0)({ ...t.ev(250, 50), isPrimary: false });
+    cancel(p, 0)({ ...t.ev(250, 50), isPrimary: false });
+    expect(p.onDragOver).not.toHaveBeenCalled();
+    expect(p.onReorder).not.toHaveBeenCalled();
+    expect(p.onDragEnd).not.toHaveBeenCalled();
+  });
+
   it("moving resolves the target from the tile rects only", () => {
     const p = props({ dragId: "a" }); const t = fakeTile();
     move(p, 0)(t.ev(250, 50));
