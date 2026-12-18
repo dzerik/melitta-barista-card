@@ -170,15 +170,46 @@ export async function fetchDirectKeyIcons(
 
 const FAV = "melitta_barista/favorites";
 
-/** Live favorites feed. Never throws; without a connection the unsubscribe is a no-op. */
+interface FavoritesConnection {
+  subscribeMessage?: (
+    cb: (e: FavoritesPayload) => void, msg: object, options?: { resubscribe?: boolean },
+  ) => Promise<() => unknown>;
+  addEventListener?: (type: string, cb: () => void) => void;
+  removeEventListener?: (type: string, cb: () => void) => void;
+}
+
+const favConnection = (hass: HomeAssistant): FavoritesConnection | undefined =>
+  (hass as unknown as { connection?: FavoritesConnection }).connection;
+
+/**
+ * Live favorites feed. Rejects with the server error (e.g. `unknown_command`
+ * while HA is still starting); without a connection the unsubscribe is a no-op.
+ * No automatic resubscribe: the library would retry once without error
+ * handling after a reconnect, so the caller resubscribes on `onConnectionReady`.
+ * The returned unsubscribe never throws or rejects.
+ */
 export async function subscribeFavorites(
   hass: HomeAssistant, entryId: string, onPayload: (p: FavoritesPayload) => void,
 ): Promise<() => void> {
-  const conn = (hass as unknown as {
-    connection?: { subscribeMessage?: (cb: (e: FavoritesPayload) => void, msg: object) => Promise<() => void> };
-  }).connection;
+  const conn = favConnection(hass);
   if (!conn?.subscribeMessage) return () => {};
-  return conn.subscribeMessage(onPayload, { type: `${FAV}/subscribe`, entry_id: entryId });
+  const unsub = await conn.subscribeMessage(
+    onPayload, { type: `${FAV}/subscribe`, entry_id: entryId }, { resubscribe: false },
+  );
+  return () => {
+    try {
+      Promise.resolve(unsub()).catch(() => { /* socket already gone */ });
+    } catch { /* socket already gone */ }
+  };
+}
+
+/** Call `onReady` whenever the websocket is back after a reconnect; returns the remover. */
+export function onConnectionReady(hass: HomeAssistant, onReady: () => void): () => void {
+  const conn = favConnection(hass);
+  if (!conn?.addEventListener || !conn.removeEventListener) return () => {};
+  const listener = () => onReady();
+  conn.addEventListener("ready", listener);
+  return () => conn.removeEventListener?.("ready", listener);
 }
 
 export function addFavorite(hass: HomeAssistant, entryId: string, source: FavoriteSource): Promise<unknown> {

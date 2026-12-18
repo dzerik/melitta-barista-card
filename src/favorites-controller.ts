@@ -19,6 +19,8 @@ import type { FavoritesSectionProps, FavoritesTabProps } from "./sections/favori
 import { localize, localizeOptional } from "./localize/localize";
 
 const NOTICE_MS = 6000;
+/** Waits between failed subscribe attempts; the last one repeats. */
+const RETRY_MS = [2000, 5000, 15000, 30000, 60000];
 
 export class FavoritesController {
   payload: FavoritesPayload | null = null;
@@ -38,6 +40,11 @@ export class FavoritesController {
   private _key: string | null = null;
   private _unsub: (() => void) | null = null;
   private _noticeTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Bumped per subscribe attempt; only the newest one may deliver. */
+  private _attempt = 0;
+  private _retries = 0;
+  private _retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private _offReady: (() => void) | null = null;
 
   constructor(private readonly _requestUpdate: () => void) {}
 
@@ -51,13 +58,52 @@ export class FavoritesController {
     this._resetState();
     if (key === null || !hass) return;
     const gen = this._gen;
+    this._offReady = api.onConnectionReady(hass, () => this._onReconnect(gen));
+    this._subscribe(gen);
+  }
+
+  /**
+   * One subscribe attempt. A failure (e.g. HA still starting) retries with
+   * backoff while entry and enabled stay the same; until then the tab and
+   * stars stay hidden. `unsupported` is final.
+   */
+  private _subscribe(gen: number): void {
+    const hass = this._hass;
+    const key = this._key;
+    if (gen !== this._gen || !hass || key === null) return;
+    this._clearRetry();
+    const attempt = ++this._attempt;
+    const live = () => gen === this._gen && attempt === this._attempt;
     api.subscribeFavorites(hass, key, (p) => {
-      if (gen === this._gen) this._onPayload(p);
+      if (live()) this._onPayload(p);
     }).then((unsub) => {
-      // The card left (or moved to another entry) while the request was open.
-      if (gen !== this._gen) unsub();
-      else this._unsub = unsub;
-    }).catch(() => { /* no feed: the tab and stars simply stay hidden */ });
+      // The card left, moved to another entry or resubscribed meanwhile.
+      if (!live()) { unsub(); return; }
+      this._retries = 0;
+      this._unsub = unsub;
+    }, (err: unknown) => {
+      if (!live() || (err as { code?: unknown } | null)?.code === "unsupported") return;
+      const delay = RETRY_MS[Math.min(this._retries, RETRY_MS.length - 1)];
+      this._retries++;
+      this._retryTimer = setTimeout(() => {
+        this._retryTimer = null;
+        this._subscribe(gen);
+      }, delay);
+    });
+  }
+
+  /** The websocket is back (e.g. after an HA restart); the old feed died with the old socket. */
+  private _onReconnect(gen: number): void {
+    if (gen !== this._gen) return;
+    // Never call the old unsubscribe: its command id belongs to the closed
+    // socket and may name another subscription on the new one.
+    this._unsub = null;
+    this._retries = 0;
+    this._subscribe(gen);
+  }
+
+  private _clearRetry(): void {
+    if (this._retryTimer) { clearTimeout(this._retryTimer); this._retryTimer = null; }
   }
 
   disconnect(): void {
@@ -248,6 +294,10 @@ export class FavoritesController {
     const unsub = this._unsub;
     this._unsub = null;
     unsub?.();
+    this._offReady?.();
+    this._offReady = null;
+    this._clearRetry();
+    this._retries = 0;
     if (this._noticeTimer) { clearTimeout(this._noticeTimer); this._noticeTimer = null; }
   }
 
