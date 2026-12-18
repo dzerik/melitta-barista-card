@@ -87,6 +87,19 @@
     "title": "Recipe",
     "all_recipes": "All Recipes"
   },
+  "favorites": {
+    "title": "Favorites",
+    "changed_hint": "Changed at the machine – tap to apply",
+    "accept_snapshot": "Save current state",
+    "add_star": "Add {drink} to favorites",
+    "remove_star": "Remove {drink} from favorites",
+    "full_star": "Favorites are full (max. {max})",
+    "error": {
+      "brew_failed": "The favorite could not be brewed.",
+      "favorites_full": "The favorites list is full.",
+      "generic": "Favorites: {message}"
+    }
+  },
   "freestyle": {
     "bean_hopper": "Hopper",
     "title": "Freestyle",
@@ -237,6 +250,7 @@
     "show_status": "Show status",
     "show_profiles": "Show profile selector",
     "show_recipes": "Show recipe selector",
+    "show_favorites": "Show favorites",
     "show_freestyle": "Show freestyle recipe",
     "show_sommelier": "Show AI Sommelier",
     "show_stats": "Show cup statistics",

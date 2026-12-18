@@ -21,6 +21,7 @@ import {
   type IconSpec,
 } from "../icons";
 import type { DirectKeyData, DirectKeyRecipe } from "../types";
+import { renderFavoriteStar, type StarProps } from "./favorite-star";
 
 export interface DirectKeySectionProps {
   cupStyle?: CupStyle;
@@ -39,6 +40,8 @@ export interface DirectKeySectionProps {
   onLongPressStart: (cat: string, recipe: DirectKeyRecipe) => void;
   onLongPressCancel: () => void;
   onToggleTwoCups: () => void;
+  /** Star state per category token; null (or absent) renders the tile without a star. */
+  favoriteFor?: (cat: string) => StarProps | null;
 }
 
 /** Render profile slots with configured drink titles and category-based actions. */
@@ -57,7 +60,7 @@ export function renderDirectKey(props: DirectKeySectionProps): TemplateResult | 
         const isSelected = props.selected === cat;
         const hasDetails = recipe.c1_process !== undefined && recipe.c1_process !== "none";
         const label = directKeyRecipeLabel(cat, recipe, contractMode);
-        return html`
+        const tile = html`
           <button class="dk-card${catModel.machineButton ? "" : " dk-card-nobutton"}"
             ?data-selected=${isSelected}
             style=${catModel.machineButton ? nothing : "opacity:0.6"}
@@ -75,6 +78,10 @@ export function renderDirectKey(props: DirectKeySectionProps): TemplateResult | 
             </span>
           </button>
         `;
+        const star = props.favoriteFor?.(cat) ?? null;
+        return star
+          ? html`<div class="fav-tile-wrap">${tile}${renderFavoriteStar(star)}</div>`
+          : tile;
       })}
 
       <!-- 2x toggle -->

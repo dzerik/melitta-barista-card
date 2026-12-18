@@ -6,6 +6,7 @@ export interface MelittaCardConfig {
   show_status?: boolean;
   show_recipes?: boolean;
   show_profiles?: boolean;
+  show_favorites?: boolean;
   show_freestyle?: boolean;
   show_sommelier?: boolean;
   show_settings?: boolean;

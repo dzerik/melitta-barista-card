@@ -1,0 +1,372 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { TemplateResult } from "lit";
+import type { Favorite, FavoritesPayload } from "../src/favorites";
+
+vi.hoisted(() => Object.assign(globalThis, { window: { customCards: [] } }));
+import { MelittaBaristaCard } from "../src/melitta-barista-card";
+
+type Card = any; // private card API under test
+
+function markup(value: unknown): string {
+  if (Array.isArray(value)) return value.map(markup).join("");
+  const t = value as TemplateResult | undefined;
+  if (t?.strings) return t.strings.map((s, i) => s + markup(t.values[i])).join("");
+  return typeof value === "string" ? value : "";
+}
+
+function handlers(value: unknown, event: string): ((...a: unknown[]) => void)[] {
+  if (Array.isArray(value)) return value.flatMap((v) => handlers(v, event));
+  const t = value as TemplateResult | undefined;
+  if (!t?.strings) return [];
+  return t.strings.flatMap((s, i) => [
+    ...(s.trimEnd().endsWith(`@${event}=`) ? [t.values[i] as (...a: unknown[]) => void] : []),
+    ...handlers(t.values[i], event),
+  ]);
+}
+
+/** Star templates (the second child of every `.fav-tile-wrap`), in order. */
+function stars(value: unknown): TemplateResult[] {
+  if (Array.isArray(value)) return value.flatMap(stars);
+  const t = value as TemplateResult | undefined;
+  if (!t?.strings) return [];
+  const own = t.strings[0].includes("fav-tile-wrap") ? [t.values[1] as TemplateResult] : [];
+  return [...own, ...t.values.flatMap(stars)];
+}
+// Star template values: [active, disabled, pressed, label, title, click, down, up].
+const starLabel = (s: TemplateResult) => s.values[3] as string;
+const starDisabled = (s: TemplateResult) => s.values[1] as boolean;
+const starClick = (s: TemplateResult) => s.values[5] as (e: unknown) => void;
+const starDown = (s: TemplateResult) => s.values[6] as (e: unknown) => void;
+/** Websocket calls of the favorites feature (the card makes unrelated ones too). */
+const favCalls = (callWS: ReturnType<typeof vi.fn>) =>
+  callWS.mock.calls.map((c) => c[0]).filter((m) => String(m.type).startsWith("melitta_barista/favorites/"));
+const evt = () => ({ stopPropagation: vi.fn() });
+
+const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+
+const REC = {
+  category: 0,
+  c1_process: "coffee", c1_intensity: "strong", c1_aroma: "standard",
+  c1_temperature: "normal", c1_shots: 1, c1_portion_ml: 80,
+  c2_process: "none", c2_intensity: "medium", c2_aroma: "standard",
+  c2_temperature: "normal", c2_shots: 0, c2_portion_ml: 0,
+};
+const SNAP = {
+  name: "Espresso", recipe_type: 0,
+  c1: { process: "coffee", intensity: "strong", aroma: "standard", temperature: "normal", shots: "one", portion_ml: 80 },
+  c2: { process: "none", intensity: "medium", aroma: "standard", temperature: "normal", shots: "none", portion_ml: 0 },
+};
+const dkFav = (id: string, profile: number, snapshot: Favorite["snapshot"] = SNAP): Favorite =>
+  ({ id, source: { kind: "directkey", profile, category: "espresso" }, snapshot });
+const payload = (favorites: Favorite[], max = 8): FavoritesPayload => ({ favorites, revision: "r1", max });
+
+interface Opts {
+  favorites?: boolean;
+  config?: Record<string, unknown>;
+  profiles?: string[];
+  active?: number;
+  hass?: Record<string, unknown>;
+}
+
+function setup(opts: Opts = {}) {
+  const profiles = opts.profiles ?? ["My Coffee", "Anna", "Ben"];
+  const active = opts.active ?? 1;
+  const callService = vi.fn().mockResolvedValue({});
+  const callWS = vi.fn().mockResolvedValue({});
+  const unsub = vi.fn();
+  const subscribeMessage = vi.fn().mockResolvedValue(unsub);
+  const card = new MelittaBaristaCard() as Card;
+  card.setConfig({ type: "custom:melitta-barista-card", entity_prefix: "machine", ...opts.config });
+  const dkRecipes = Object.fromEntries(profiles.map((_, i) => [i, { Espresso: REC }]));
+  card.hass = {
+    locale: { language: "en" },
+    callService, callWS, connection: { subscribeMessage },
+    states: {
+      "sensor.machine_connection": { state: "Connected", attributes: {
+        entry_id: "e1", contract_version: 1, contract_fingerprint: "fp", connected: true } },
+      "sensor.machine_state": { state: "Ready", attributes: {} },
+      "select.machine_recipe": { state: "Espresso", attributes: { options: ["Espresso", "Cappuccino"] } },
+      "select.machine_profile": { state: profiles[active], attributes: {
+        options: profiles, active_profile: active, directkey_recipes: dkRecipes } },
+    },
+    ...opts.hass,
+  };
+  card._contract = {
+    entry_id: "e1", contract_fingerprint: "fp",
+    capabilities: { supports_favorites: opts.favorites !== false },
+    recipes: [{ recipe_id: 200, name: "Espresso" }, { recipe_id: 202, name: "Cappuccino" }],
+  };
+  card.willUpdate(new Map([["hass", undefined]]));
+  const deliver = async (p: FavoritesPayload) => {
+    await flush();
+    subscribeMessage.mock.calls[0][0](p);
+  };
+  const profileTabs = () => markup(card._renderProfileTabs());
+  const full = () => markup(card.render());
+  return { card, callService, callWS, subscribeMessage, unsub, deliver, profileTabs, full };
+}
+
+const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+afterEach(() => { consoleError.mockClear(); vi.useRealTimers(); });
+
+describe("favorites tab", () => {
+  it("has no tab without favorites, then leads the bar and is active after the first list", async () => {
+    const t = setup();
+    expect(t.profileTabs()).not.toContain("Favorites");
+    await t.deliver(payload([]));
+    expect(t.profileTabs()).not.toContain("Favorites");
+    await t.deliver(payload([dkFav("f1", 1)]));
+    const html = t.profileTabs();
+    expect(html.indexOf("Favorites")).toBeLessThan(html.indexOf("My Coffee"));
+    expect(t.card._favoritesTabProps().active).toBe(true);
+  });
+
+  it("shows the bar for one profile plus favorites, but not for one profile alone", async () => {
+    const t = setup({ profiles: ["Only"], active: 0 });
+    expect(t.profileTabs()).toBe("");
+    await t.deliver(payload([dkFav("f1", 0)]));
+    expect(t.profileTabs()).toContain("Favorites");
+    expect(t.profileTabs()).toContain("Only");
+  });
+
+  it("tapping the current profile returns without select_option, another profile switches", async () => {
+    const t = setup();
+    await t.deliver(payload([dkFav("f1", 1)]));
+    const click = () => handlers(t.card._renderProfileTabs(), "click");
+    click()[2](); // Anna, the selected profile
+    expect(t.card._fav.tabActive).toBe(false);
+    expect(t.callService).not.toHaveBeenCalled();
+    t.card._fav.selectTab();
+    click()[3](); // Ben
+    expect(t.callService).toHaveBeenCalledWith("select", "select_option",
+      expect.objectContaining({ entity_id: "select.machine_profile", option: "Ben" }));
+  });
+
+  it("a second list does not pull the user back once they chose a profile tab", async () => {
+    const t = setup();
+    await t.deliver(payload([dkFav("f1", 1)]));
+    handlers(t.card._renderProfileTabs(), "click")[2]();
+    t.subscribeMessage.mock.calls[0][0](payload([dkFav("f1", 1), dkFav("f2", 2)]));
+    expect(t.card._fav.tabActive).toBe(false);
+  });
+
+  it("removing the last favorite while the tab is active brings back the profile keys", async () => {
+    const t = setup();
+    await t.deliver(payload([dkFav("f1", 1)]));
+    expect(t.full()).toContain("fav-grid");
+    expect(t.full()).not.toContain('class="dk-grid"');
+    t.subscribeMessage.mock.calls[0][0](payload([]));
+    expect(t.card._favoritesTabProps()).toBeUndefined();
+    expect(t.full()).not.toContain("fav-grid");
+    expect(t.full()).toContain('class="dk-grid"');
+  });
+
+  it("keeps 'All recipes' while the favorites tab is active", async () => {
+    const t = setup();
+    await t.deliver(payload([dkFav("f1", 1)]));
+    expect(t.full()).toContain("All Recipes");
+  });
+});
+
+describe("stars", () => {
+  it("click toggles through the websocket without selecting or brewing", async () => {
+    const t = setup();
+    await t.deliver(payload([]));
+    const [first] = stars(t.card._renderRecipes());
+    starClick(first)(evt());
+    await flush();
+    expect(t.callWS).toHaveBeenCalledWith({
+      type: "melitta_barista/favorites/add", entry_id: "e1", source: { kind: "recipe", recipe_type: 0 } });
+    expect(t.callService).not.toHaveBeenCalled();
+    expect(t.card._selectedDk).toBeNull();
+  });
+
+  it("a favorited tile removes on click; its label says so", async () => {
+    const t = setup();
+    await t.deliver(payload([{ id: "f9", source: { kind: "recipe", recipe_type: 0 }, snapshot: SNAP }]));
+    const [first] = stars(t.card._renderRecipes());
+    expect(starLabel(first)).toBe("Remove Espresso from favorites");
+    starClick(first)(evt());
+    await flush();
+    expect(t.callWS).toHaveBeenCalledWith({
+      type: "melitta_barista/favorites/remove", entry_id: "e1", favorite_id: "f9" });
+  });
+
+  it("pressing the star for 600 ms opens no edit dialog", async () => {
+    vi.useFakeTimers();
+    const t = setup();
+    await vi.advanceTimersByTimeAsync(0);
+    t.subscribeMessage.mock.calls[0][0](payload([]));
+    const tile = stars(t.card._renderDirectKey())[0];
+    starDown(tile)(evt());
+    vi.advanceTimersByTime(600);
+    expect(t.card._editDk).toBeNull();
+    expect(t.card._dkLongPressTimer).toBeNull();
+  });
+
+  it("never nests a button inside a button", async () => {
+    const t = setup();
+    await t.deliver(payload([dkFav("f1", 1)]));
+    t.card._fav.leaveTab();
+    for (const html of [t.full(), markup(t.card._renderRecipes())]) {
+      let depth = 0;
+      for (const m of html.matchAll(/<button\b|<\/button>/g)) {
+        depth += m[0] === "</button>" ? -1 : 1;
+        expect(depth).toBeLessThanOrEqual(1);
+      }
+      expect(depth).toBe(0);
+    }
+  });
+
+  it("disables the stars of tiles that are not favorites once 8 are stored", async () => {
+    const t = setup();
+    const eight = Array.from({ length: 8 }, (_, i) => dkFav(`f${i}`, 2));
+    eight[0] = { id: "f0", source: { kind: "recipe", recipe_type: 0 }, snapshot: SNAP };
+    await t.deliver(payload(eight));
+    const [espresso, cappuccino] = stars(t.card._renderRecipes());
+    expect(starDisabled(espresso)).toBe(false);
+    expect(starDisabled(cappuccino)).toBe(true);
+    starClick(cappuccino)(evt());
+    expect(favCalls(t.callWS)).toEqual([]);
+  });
+
+  it("reports a failed add as a notice, not as an unhandled rejection", async () => {
+    const t = setup();
+    await t.deliver(payload([]));
+    t.callWS.mockRejectedValueOnce({ code: "favorites_full", message: "full" });
+    starClick(stars(t.card._renderRecipes())[0])(evt());
+    await flush();
+    expect(t.card._fav.notice).toBe("The favorites list is full.");
+    expect(t.full()).toContain("fav-notice");
+  });
+});
+
+describe("favorite tiles", () => {
+  it("first tap selects, second brews the favorite; the profile select is never touched", async () => {
+    const t = setup();
+    await t.deliver(payload([dkFav("f1", 2)]));
+    handlers(t.card._renderFavorites(), "click")[0]();
+    expect(favCalls(t.callWS)).toEqual([]);
+    handlers(t.card._renderFavorites(), "click")[0]();
+    await flush();
+    expect(t.callWS).toHaveBeenCalledWith({
+      type: "melitta_barista/favorites/brew", entry_id: "e1", favorite_id: "f1", two_cups: false });
+    expect(t.callService).not.toHaveBeenCalled();
+  });
+
+  it("passes the 2x toggle to the brew", async () => {
+    const t = setup();
+    await t.deliver(payload([dkFav("f1", 2)]));
+    const clicks = () => handlers(t.card._renderFavorites(), "click");
+    clicks()[1](); // 2x tile
+    clicks()[0]();
+    clicks()[0]();
+    await flush();
+    expect(t.callWS).toHaveBeenCalledWith(expect.objectContaining({ two_cups: true }));
+  });
+
+  it("names a favorite after the current name of its profile", async () => {
+    const t = setup({ profiles: ["My Coffee", "Anna", "Renamed"] });
+    await t.deliver(payload([dkFav("f1", 2, null)]));
+    expect(markup(t.card._renderFavorites())).toContain("Renamed · Espresso");
+  });
+
+  it("without a snapshot shows the source name and a tap takes the state over instead of brewing", async () => {
+    const t = setup();
+    await t.deliver(payload([{ id: "f1", source: { kind: "recipe", recipe_type: 2 }, snapshot: null }]));
+    const html = markup(t.card._renderFavorites());
+    expect(html).toContain("Cappuccino");
+    expect(html).toContain("Save current state");
+    handlers(t.card._renderFavorites(), "click")[0]();
+    handlers(t.card._renderFavorites(), "click")[0]();
+    await flush();
+    const calls = favCalls(t.callWS);
+    expect(calls).toHaveLength(2);
+    for (const call of calls) {
+      expect(call).toEqual({ type: "melitta_barista/favorites/refresh_snapshot", entry_id: "e1", favorite_id: "f1" });
+    }
+  });
+
+  it("flags a favorite changed at the machine and a tap applies the change", async () => {
+    const t = setup();
+    const changed = { ...SNAP, c1: { ...SNAP.c1, portion_ml: 120 } };
+    await t.deliver(payload([dkFav("f1", 1, changed)]));
+    expect(markup(t.card._renderFavorites())).toContain("Changed at the machine");
+    handlers(t.card._renderFavorites(), "click")[0]();
+    await flush();
+    expect(t.callWS).toHaveBeenCalledWith(expect.objectContaining({ type: "melitta_barista/favorites/refresh_snapshot" }));
+    expect(t.callWS).not.toHaveBeenCalledWith(expect.objectContaining({ type: "melitta_barista/favorites/brew" }));
+  });
+
+  it("shows a failed brew as a notice", async () => {
+    const t = setup();
+    await t.deliver(payload([dkFav("f1", 1)]));
+    t.callWS.mockRejectedValueOnce({ code: "brew_failed", message: "boom" });
+    handlers(t.card._renderFavorites(), "click")[0]();
+    handlers(t.card._renderFavorites(), "click")[0]();
+    await flush();
+    expect(t.card._fav.notice).toBe("The favorite could not be brewed.");
+  });
+});
+
+describe("gating", () => {
+  it("without supports_favorites there is no feed, no star, no tab and no error", async () => {
+    const t = setup({ favorites: false });
+    await flush();
+    expect(t.subscribeMessage).not.toHaveBeenCalled();
+    expect(stars(t.card._renderRecipes())).toEqual([]);
+    expect(t.profileTabs()).not.toContain("Favorites");
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it("show_favorites: false means no subscription and no stars", async () => {
+    const t = setup({ config: { show_favorites: false } });
+    await flush();
+    expect(t.subscribeMessage).not.toHaveBeenCalled();
+    expect(stars(t.card._renderRecipes())).toEqual([]);
+  });
+
+  it("show_profiles: false lists the favorites with a heading above the keys", async () => {
+    const t = setup({ config: { show_profiles: false } });
+    await t.deliver(payload([dkFav("f1", 1)]));
+    const html = t.full();
+    expect(html).toContain("fav-grid");
+    expect(html).toContain("Favorites</div>");
+    expect(html).toContain('class="dk-grid"');
+    expect(html.indexOf("fav-grid")).toBeLessThan(html.indexOf('class="dk-grid"'));
+  });
+});
+
+describe("subscription lifecycle", () => {
+  it("unsubscribes at once when the card leaves before the subscription resolves", async () => {
+    const t = setup();
+    t.card.disconnectedCallback();
+    await flush();
+    expect(t.unsub).toHaveBeenCalledOnce();
+  });
+
+  it("unsubscribes on leaving and subscribes anew when re-attached", async () => {
+    // Lit's own connectedCallback needs a DOM; only the card's part is under test.
+    const lit = Object.getPrototypeOf(MelittaBaristaCard.prototype);
+    const stub = vi.spyOn(lit, "connectedCallback").mockImplementation(() => {});
+    const t = setup();
+    await flush();
+    expect(t.subscribeMessage).toHaveBeenCalledOnce();
+    t.card.disconnectedCallback();
+    expect(t.unsub).toHaveBeenCalledOnce();
+    t.card.connectedCallback();
+    expect(t.subscribeMessage).toHaveBeenCalledTimes(2);
+    stub.mockRestore();
+  });
+
+  it("does not resubscribe on every update", async () => {
+    const t = setup();
+    t.card.willUpdate(new Map([["hass", undefined]]));
+    t.card.willUpdate(new Map([["hass", undefined]]));
+    expect(t.subscribeMessage).toHaveBeenCalledOnce();
+  });
+
+  it("copes with a hass without connection", () => {
+    expect(() => setup({ hass: { connection: undefined } })).not.toThrow();
+  });
+});

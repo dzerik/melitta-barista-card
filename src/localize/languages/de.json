@@ -87,6 +87,19 @@
     "title": "Rezept",
     "all_recipes": "Alle Rezepte"
   },
+  "favorites": {
+    "title": "Favoriten",
+    "changed_hint": "An der Maschine geändert – tippen zum Übernehmen",
+    "accept_snapshot": "Stand übernehmen",
+    "add_star": "{drink} zu den Favoriten hinzufügen",
+    "remove_star": "{drink} aus den Favoriten entfernen",
+    "full_star": "Favoriten sind voll (max. {max})",
+    "error": {
+      "brew_failed": "Der Favorit konnte nicht gebrüht werden.",
+      "favorites_full": "Die Favoritenliste ist voll.",
+      "generic": "Favoriten: {message}"
+    }
+  },
   "freestyle": {
     "bean_hopper": "Bohnenbehälter",
     "title": "Freestyle",
@@ -186,6 +199,7 @@
     "show_status": "Status anzeigen",
     "show_profiles": "Profilauswahl anzeigen",
     "show_recipes": "Rezeptauswahl anzeigen",
+    "show_favorites": "Favoriten anzeigen",
     "show_freestyle": "Freestyle anzeigen",
     "show_sommelier": "KI-Sommelier anzeigen",
     "show_stats": "Tassenstatistik anzeigen",

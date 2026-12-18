@@ -525,6 +525,58 @@ export const cardStyles = css`
     .recipe-card:active, .dk-card:active { transform: none; }
   }
 
+  /* -- Favorites: star overlay and notice -- */
+  .fav-tile-wrap {
+    position: relative;
+    display: flex;
+    min-width: 0;
+  }
+  .fav-tile-wrap > .dk-card,
+  .fav-tile-wrap > .recipe-card {
+    flex: 1;
+    min-width: 0;
+  }
+  .fav-star {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    /* The glyph stays small; the transparent button is the touch target. */
+    width: max(36px, calc(var(--mbc-scale, 1) * 36px));
+    height: max(36px, calc(var(--mbc-scale, 1) * 36px));
+    padding: 5px 0 0 7px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+    border: none;
+    background: transparent;
+    color: var(--mbc-text2);
+    font: inherit;
+    font-size: .6875em;
+    line-height: 1;
+    cursor: pointer;
+    appearance: none;
+  }
+  .fav-star[data-active] { color: var(--mbc-star, #f5b301); }
+  .fav-star:disabled { opacity: .35; cursor: default; }
+  .fav-star:focus-visible { outline: 2px solid var(--mbc-text); outline-offset: -4px; border-radius: var(--mbc-radius); }
+  .fav-hint {
+    font-size: .5625em;
+    color: var(--mbc-text2);
+    text-align: center;
+    line-height: 1.25;
+  }
+  .fav-card[data-changed] { border-color: var(--mbc-star, #f5b301); }
+  .fav-notice {
+    margin: 4px 12px 8px;
+    padding: 8px 12px;
+    font-size: .75em;
+    color: var(--mbc-text);
+    border: 1px solid var(--mbc-error);
+    border-radius: var(--mbc-radius);
+  }
+
   /* -- Brew button -- */
   .brew-btn {
     display: flex;

@@ -1,0 +1,138 @@
+import { describe, expect, it, vi } from "vitest";
+import { nothing, type TemplateResult } from "lit";
+import { renderFavoriteStar } from "../src/sections/favorite-star";
+import { renderFavorites, type FavoritesSectionProps } from "../src/sections/favorites";
+import { renderProfileTabs } from "../src/sections/recipes";
+import type { Favorite } from "../src/favorites";
+
+/** Flatten a Lit result (strings + nested values) to markup; listeners drop out. */
+function markup(value: unknown): string {
+  if (Array.isArray(value)) return value.map(markup).join("");
+  const t = value as TemplateResult | undefined;
+  if (t?.strings) return t.strings.map((s, i) => s + markup(t.values[i])).join("");
+  return typeof value === "string" ? value : "";
+}
+
+/** Listeners bound with `@event=${fn}`, in document order. */
+function handlers(value: unknown, event: string): ((...a: unknown[]) => void)[] {
+  if (Array.isArray(value)) return value.flatMap((v) => handlers(v, event));
+  const t = value as TemplateResult | undefined;
+  if (!t?.strings) return [];
+  return t.strings.flatMap((s, i) => [
+    ...(s.trimEnd().endsWith(`@${event}=`) ? [t.values[i] as (...a: unknown[]) => void] : []),
+    ...handlers(t.values[i], event),
+  ]);
+}
+
+function star(over: Partial<Parameters<typeof renderFavoriteStar>[0]> = {}) {
+  const onToggle = vi.fn();
+  const tpl = renderFavoriteStar({ active: false, disabled: false, label: "Add", onToggle, ...over });
+  return { tpl, onToggle };
+}
+
+const event = () => ({ stopPropagation: vi.fn() }) as unknown as Event & { stopPropagation: ReturnType<typeof vi.fn> };
+
+describe("renderFavoriteStar", () => {
+  it("is a standalone button with pressed state and label", () => {
+    const { tpl } = star({ active: true, label: "Remove Espresso" });
+    expect(tpl.values).toContain("true");
+    expect(tpl.values).toContain("Remove Espresso");
+    expect(markup(tpl)).toContain('type="button"');
+    expect(markup(tpl)).toContain("fav-star");
+  });
+
+  it("click toggles and stops propagation; pointer events stop too", () => {
+    const { tpl, onToggle } = star();
+    const e = event();
+    handlers(tpl, "click")[0](e);
+    expect(onToggle).toHaveBeenCalledOnce();
+    expect(e.stopPropagation).toHaveBeenCalled();
+    for (const name of ["pointerdown", "pointerup"]) {
+      const pe = event();
+      handlers(tpl, name)[0](pe);
+      expect(pe.stopPropagation).toHaveBeenCalled();
+    }
+  });
+
+  it("a disabled star never toggles", () => {
+    const { tpl, onToggle } = star({ disabled: true });
+    handlers(tpl, "click")[0](event());
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+});
+
+describe("renderProfileTabs with a favorites tab", () => {
+  const base = { options: ["A", "B"], selected: "A", onSelect: vi.fn() };
+  const tabs = [{ slot: 0, label: "A", active: true }, { slot: 1, label: "B", active: false }];
+
+  it("renders the favorites tab first, active, and every profile tab inactive", () => {
+    for (const extra of [{}, { tabs }]) {
+      const onSelect = vi.fn();
+      const tab = { active: true, label: "Favs", onSelect: vi.fn() };
+      const tpl = renderProfileTabs({ ...base, ...extra, onSelect, favoritesTab: tab });
+      const html = markup(tpl);
+      expect(html.indexOf("Favs")).toBeLessThan(html.search(/\bA\b/));
+      // Only the favorites tab carries the indicator.
+      expect(html.match(/profile-tab-indicator/g)).toHaveLength(1);
+      const clicks = handlers(tpl, "click");
+      clicks[1]();
+      expect(onSelect).toHaveBeenCalledWith(0);
+      clicks[2]();
+      expect(onSelect).toHaveBeenCalledWith(1);
+      clicks[0]();
+      expect(tab.onSelect).toHaveBeenCalledOnce();
+    }
+  });
+
+  it("is unchanged without a favorites tab", () => {
+    const onSelect = vi.fn();
+    const tpl = renderProfileTabs({ ...base, onSelect });
+    handlers(tpl, "click")[0]();
+    expect(onSelect).not.toHaveBeenCalled();
+    handlers(tpl, "click")[1]();
+    expect(onSelect).toHaveBeenCalledWith(1);
+  });
+});
+
+describe("renderFavorites", () => {
+  const fav = (id: string, snapshot: Favorite["snapshot"] = { name: id, recipe_type: 0, c1: {}, c2: {} }): Favorite =>
+    ({ id, source: { kind: "recipe", recipe_type: 0 }, snapshot });
+  const props = (over: Partial<FavoritesSectionProps> = {}): FavoritesSectionProps => ({
+    favorites: [fav("a"), fav("b")], labels: { a: "Alpha", b: "Beta" }, changed: {}, missingSnapshot: {},
+    selectedId: null, twoCups: false, sorting: false, withHeading: false,
+    onTileClick: vi.fn(), onToggleTwoCups: vi.fn(), onAcceptChange: vi.fn(),
+    onToggleSorting: vi.fn(), onReorder: vi.fn(),
+    renderIcon: () => nothing as unknown as TemplateResult, ...over,
+  });
+
+  it("renders nothing without favorites", () => {
+    expect(renderFavorites(props({ favorites: [] }))).toBe(nothing);
+  });
+
+  it("renders only occupied slots plus the 2x tile, with a heading on request", () => {
+    const html = markup(renderFavorites(props({ withHeading: true })));
+    expect(html.match(/fav-card/g)).toHaveLength(2);
+    expect(html).toContain("dk-2x");
+    expect(html).toContain("section-title");
+    expect(markup(renderFavorites(props()))).not.toContain("section-title");
+  });
+
+  it("taps select/brew via onTileClick but accept a missing or changed state instead", () => {
+    const p = props({ missingSnapshot: { a: true }, changed: { b: true } });
+    const clicks = handlers(renderFavorites(p), "click");
+    clicks[0]();
+    clicks[1]();
+    expect(p.onAcceptChange).toHaveBeenNthCalledWith(1, "a");
+    expect(p.onAcceptChange).toHaveBeenNthCalledWith(2, "b");
+    expect(p.onTileClick).not.toHaveBeenCalled();
+    const q = props();
+    handlers(renderFavorites(q), "click")[0]();
+    expect(q.onTileClick).toHaveBeenCalledWith("a");
+  });
+
+  it("shows the hint texts", () => {
+    const html = markup(renderFavorites(props({ missingSnapshot: { a: true }, changed: { b: true } })));
+    expect(html).toContain("Save current state");
+    expect(html).toContain("Changed at the machine");
+  });
+});

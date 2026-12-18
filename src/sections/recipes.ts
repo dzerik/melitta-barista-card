@@ -4,6 +4,8 @@ import { html, nothing, TemplateResult } from "lit";
 import { CARD_VERSION } from "../const";
 import { coffeeIconSvg } from "../icons";
 import { localize } from "../localize/localize";
+import { renderFavoritesTab, type FavoritesTabProps } from "./favorites";
+import { renderFavoriteStar, type StarProps } from "./favorite-star";
 
 export interface RecipesSectionProps {
   options: string[];
@@ -14,6 +16,8 @@ export interface RecipesSectionProps {
   dkActive: boolean;
   onSelect: (name: string) => void;
   onBrew: () => void;
+  /** Star state per recipe name; null (or absent) renders the tile without a star. */
+  favoriteFor?: (name: string) => StarProps | null;
   /**
    * Icon renderer supplied by the card (UI Contract §7.2 C-D): prefers the
    * per-recipe IconSpec from the `recipes` attribute / contract catalog over
@@ -35,7 +39,7 @@ export function renderRecipes(props: RecipesSectionProps): TemplateResult {
       ${props.options.map((name) => {
         const uid = name;
         const isSelected = name === props.selected && !props.dkActive;
-        return html`
+        const tile = html`
           <button type="button" class="recipe-card"
             ?data-selected=${isSelected}
             @click=${() => {
@@ -49,6 +53,10 @@ export function renderRecipes(props: RecipesSectionProps): TemplateResult {
             <span class="recipe-name">${name}</span>
           </button>
         `;
+        const star = props.favoriteFor?.(name) ?? null;
+        return star
+          ? html`<div class="fav-tile-wrap">${tile}${renderFavoriteStar(star)}</div>`
+          : tile;
       })}
     </div>
   `;
@@ -65,32 +73,46 @@ export interface ProfileTabsProps {
    * absent → exactly the 2.7.0 tab bar.
    */
   tabs?: { slot: number; label: string; active: boolean }[];
+  /**
+   * Leftmost favorites tab. While it is active every profile tab renders
+   * inactive and a tap on any of them (even the current profile) reports back.
+   */
+  favoritesTab?: FavoritesTabProps;
 }
 
 export function renderProfileTabs(props: ProfileTabsProps): TemplateResult {
+  const favActive = props.favoritesTab?.active === true;
   if (props.tabs !== undefined) {
     return html`
       <div class="profile-tabs">
-        ${props.tabs.map((t) => html`
-          <button class="profile-tab" ?data-active=${t.active}
-            @click=${() => { if (!t.active) props.onSelect(t.slot); }}>
+        ${props.favoritesTab ? renderFavoritesTab(props.favoritesTab) : nothing}
+        ${props.tabs.map((t) => {
+          const active = t.active && !favActive;
+          return html`
+          <button class="profile-tab" ?data-active=${active}
+            @click=${() => { if (!active) props.onSelect(t.slot); }}>
             ${t.label}
-            ${t.active ? html`<span class="profile-tab-indicator"></span>` : nothing}
+            ${active ? html`<span class="profile-tab-indicator"></span>` : nothing}
           </button>
-        `)}
+        `;
+        })}
         <span class="profile-tabs-version">v${CARD_VERSION}</span>
       </div>
     `;
   }
   return html`
     <div class="profile-tabs">
-      ${props.options.map((o, slot) => html`
-        <button class="profile-tab" ?data-active=${o === props.selected}
-          @click=${() => { if (o !== props.selected) props.onSelect(slot); }}>
+      ${props.favoritesTab ? renderFavoritesTab(props.favoritesTab) : nothing}
+      ${props.options.map((o, slot) => {
+        const active = o === props.selected && !favActive;
+        return html`
+        <button class="profile-tab" ?data-active=${active}
+          @click=${() => { if (!active) props.onSelect(slot); }}>
           ${o}
-          ${o === props.selected ? html`<span class="profile-tab-indicator"></span>` : nothing}
+          ${active ? html`<span class="profile-tab-indicator"></span>` : nothing}
         </button>
-      `)}
+      `;
+      })}
       <span class="profile-tabs-version">v${CARD_VERSION}</span>
     </div>
   `;
