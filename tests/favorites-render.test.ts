@@ -117,17 +117,43 @@ describe("renderFavorites", () => {
     expect(markup(renderFavorites(props()))).not.toContain("section-title");
   });
 
-  it("taps select/brew via onTileClick but accept a missing or changed state instead", () => {
-    const p = props({ missingSnapshot: { a: true }, changed: { b: true } });
-    const clicks = handlers(renderFavorites(p), "click");
-    clicks[0]();
-    clicks[1]();
-    expect(p.onAcceptChange).toHaveBeenNthCalledWith(1, "a");
-    expect(p.onAcceptChange).toHaveBeenNthCalledWith(2, "b");
+  it("a missing snapshot turns the tap into taking the state over", () => {
+    const p = props({ missingSnapshot: { a: true } });
+    handlers(renderFavorites(p), "click")[0]();
+    expect(p.onAcceptChange).toHaveBeenCalledWith("a");
     expect(p.onTileClick).not.toHaveBeenCalled();
     const q = props();
     handlers(renderFavorites(q), "click")[0]();
     expect(q.onTileClick).toHaveBeenCalledWith("a");
+  });
+
+  it("a changed favorite stays brewable; only its separate hint applies the change", () => {
+    const p = props({ changed: { b: true } });
+    // Clicks in order: tile a, tile b, hint b, 2x, sort.
+    const clicks = handlers(renderFavorites(p), "click");
+    expect(clicks).toHaveLength(5);
+    clicks[1]();
+    expect(p.onTileClick).toHaveBeenCalledWith("b");
+    expect(p.onAcceptChange).not.toHaveBeenCalled();
+    clicks[2]();
+    expect(p.onAcceptChange).toHaveBeenCalledWith("b");
+    expect(p.onTileClick).toHaveBeenCalledOnce();
+  });
+
+  it("a selected changed favorite offers to brew", () => {
+    const html = markup(renderFavorites(props({ changed: { b: true }, selectedId: "b" })));
+    expect(html).toContain("Brew Beta");
+  });
+
+  it("the hint is its own button beside the tile, never inside it", () => {
+    const html = markup(renderFavorites(props({ changed: { b: true } })));
+    expect(html).toContain("fav-hint-btn");
+    let depth = 0;
+    for (const m of html.matchAll(/<button\b|<\/button>/g)) {
+      depth += m[0] === "</button>" ? -1 : 1;
+      expect(depth).toBeLessThanOrEqual(1);
+    }
+    expect(depth).toBe(0);
   });
 
   it("shows the hint texts", () => {

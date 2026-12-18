@@ -121,7 +121,7 @@ export function renderFavorites(props: FavoritesSectionProps): TemplateResult | 
         const isChanged = props.changed[id] === true;
         const label = props.labels[id] ?? id;
         const drag = props.sorting ? dragHandlers(props, id, index) : null;
-        return html`
+        const tile = html`
           <button type="button" class="dk-card fav-card"
             ?data-selected=${isSelected}
             ?data-changed=${isChanged}
@@ -133,21 +133,31 @@ export function renderFavorites(props: FavoritesSectionProps): TemplateResult | 
             @pointercancel=${drag ? drag.cancel : nothing}
             @click=${() => {
               if (props.sorting) return;
-              if (needsSnapshot || isChanged) props.onAcceptChange(id);
+              if (needsSnapshot) props.onAcceptChange(id);
               else props.onTileClick(id);
             }}>
             ${props.renderIcon(fav, 64, `fav-${id}`)}
             <span class="dk-card-label">
-              ${isSelected && !needsSnapshot && !isChanged
+              ${isSelected && !needsSnapshot
                 ? localize("directkey.brew_drink", { drink: label })
                 : label}
             </span>
             ${needsSnapshot
               ? html`<span class="fav-hint">${localize("favorites.accept_snapshot")}</span>`
-              : isChanged
-                ? html`<span class="fav-hint">${localize("favorites.changed_hint")}</span>`
-                : nothing}
+              : nothing}
           </button>
+        `;
+        if (needsSnapshot || !isChanged) return tile;
+        // The changed hint is its own button beside the tile (no button in a
+        // button): tapping it applies the change, the tile itself still brews.
+        return html`
+          <div class="fav-tile-wrap fav-changed-wrap">
+            ${tile}
+            <button type="button" class="fav-hint fav-hint-btn"
+              @click=${() => { if (!props.sorting) props.onAcceptChange(id); }}>
+              ${localize("favorites.changed_hint")}
+            </button>
+          </div>
         `;
       })}
 

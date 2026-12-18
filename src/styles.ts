@@ -568,6 +568,26 @@ export const cardStyles = css`
     line-height: 1.25;
   }
   .fav-card[data-changed] { border-color: var(--mbc-star, #f5b301); }
+  /* The changed hint sits over the bottom of its tile as a separate button;
+     the tile reserves the room so the label stays visible. */
+  .fav-changed-wrap > .fav-card { padding-bottom: 36px; }
+  .fav-hint-btn {
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    bottom: 1px;
+    z-index: 1;
+    min-height: 32px;
+    padding: 2px 4px 6px;
+    border: none;
+    border-radius: 0 0 var(--mbc-radius) var(--mbc-radius);
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
+    appearance: none;
+  }
+  .fav-hint-btn:focus-visible { outline: 2px solid var(--mbc-text); outline-offset: -2px; }
+  .fav-grid[data-sorting] .fav-hint-btn { pointer-events: none; }
   .fav-notice {
     margin: 4px 12px 8px;
     padding: 8px 12px;

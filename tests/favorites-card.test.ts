@@ -310,15 +310,20 @@ describe("favorite tiles", () => {
     }
   });
 
-  it("flags a favorite changed at the machine and a tap applies the change", async () => {
+  it("flags a favorite changed at the machine; the tile still brews, the hint applies the change", async () => {
     const t = setup();
     const changed = { ...SNAP, c1: { ...SNAP.c1, portion_ml: 120 } };
     await t.deliver(payload([dkFav("f1", 1, changed)]));
     expect(markup(t.card._renderFavorites())).toContain("Changed at the machine");
+    // Clicks: tile, hint, 2x, sort.
+    handlers(t.card._renderFavorites(), "click")[1]();
+    await flush();
+    expect(favCalls(t.callWS)).toEqual([
+      { type: "melitta_barista/favorites/refresh_snapshot", entry_id: "e1", favorite_id: "f1" }]);
+    handlers(t.card._renderFavorites(), "click")[0]();
     handlers(t.card._renderFavorites(), "click")[0]();
     await flush();
-    expect(t.callWS).toHaveBeenCalledWith(expect.objectContaining({ type: "melitta_barista/favorites/refresh_snapshot" }));
-    expect(t.callWS).not.toHaveBeenCalledWith(expect.objectContaining({ type: "melitta_barista/favorites/brew" }));
+    expect(t.callWS).toHaveBeenCalledWith(expect.objectContaining({ type: "melitta_barista/favorites/brew", favorite_id: "f1" }));
   });
 
   it("shows a failed brew as a notice", async () => {
