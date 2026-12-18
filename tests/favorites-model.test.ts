@@ -1,0 +1,107 @@
+import { describe, it, expect, vi } from "vitest";
+import {
+  supportsFavorites, sourceKey, findFavorite, recipeSourceForName,
+  isChangedAtMachine, favoriteLabel, MAX_FAVORITES, type Favorite,
+} from "../src/favorites";
+import { subscribeFavorites } from "../src/api";
+import type { UiContract } from "../src/contract";
+
+const mk = (ids: Array<[number, string]>) =>
+  ({ recipes: ids.map(([recipe_id, name]) => ({ recipe_id, name })), capabilities: {} }) as unknown as UiContract;
+
+const FULL: Array<[number, string]> = [
+  [200, "Espresso"], [201, "Ristretto"], [202, "Lungo"], [203, "Espresso Doppio"],
+  [204, "Ristretto Doppio"], [205, "Café Crème"], [206, "Café Crème Doppio"],
+  [207, "Americano"], [208, "Americano Extra"], [209, "Long Black"],
+  [210, "Red Eye"], [211, "Black Eye"], [212, "Dead Eye"], [213, "Cappuccino"],
+  [214, "Espresso Macchiato"], [215, "Latte Macchiato"], [216, "Café au Lait"],
+];
+const contractTs = mk(FULL);
+// Barista T: no 210-212, so "Café au Lait" sits at list position 13.
+const T: Array<[number, string]> = FULL.filter(([id]) => id < 210 || id > 212);
+while (T.length < 21) T.push([300 + T.length, `Extra ${T.length}`]);
+const contractT = mk(T);
+
+describe("recipeSourceForName", () => {
+  it("maps via recipe_id, not list position", () => {
+    expect(recipeSourceForName("Café au Lait", contractTs)).toEqual({ kind: "recipe", recipe_type: 16 });
+    expect(contractT.recipes.findIndex((r) => r.name === "Café au Lait")).toBe(13);
+    expect(contractT.recipes).toHaveLength(21);
+    expect(recipeSourceForName("Café au Lait", contractT)).toEqual({ kind: "recipe", recipe_type: 16 });
+    expect(recipeSourceForName("Cappuccino", contractT)).toEqual({ kind: "recipe", recipe_type: 13 });
+  });
+  it("returns null for unknown name or no contract", () => {
+    expect(recipeSourceForName("Nope", contractTs)).toBeNull();
+    expect(recipeSourceForName("Espresso", null)).toBeNull();
+  });
+});
+
+const fav = (over: Partial<Favorite> = {}): Favorite => ({
+  id: "f1",
+  source: { kind: "recipe", recipe_type: 1 },
+  snapshot: {
+    name: "Snap", recipe_type: 1,
+    c1: { process: "coffee", intensity: "medium", aroma: "standard", temperature: "normal", shots: "one", portion_ml: 165 },
+    c2: {},
+  },
+  ...over,
+});
+const cur = (portion = 165, type = 1): Record<string, unknown> => ({
+  recipe_type: type, c1_process: "coffee", c1_intensity: "medium", c1_aroma: "standard",
+  c1_temperature: "normal", c1_shots: "one", c1_portion_ml: portion,
+});
+
+describe("isChangedAtMachine", () => {
+  it("detects portion change", () => expect(isChangedAtMachine(fav(), cur(155))).toBe(true));
+  it("detects recipe_type change", () => expect(isChangedAtMachine(fav(), cur(165, 2))).toBe(true));
+  it("false when equal", () => expect(isChangedAtMachine(fav(), cur())).toBe(false));
+  it("false without snapshot or current", () => {
+    expect(isChangedAtMachine(fav({ snapshot: null }), cur(155))).toBe(false);
+    expect(isChangedAtMachine(fav(), undefined)).toBe(false);
+  });
+});
+
+describe("favoriteLabel", () => {
+  const names = { 2: "Anna" };
+  const loc = (c: string) => `L:${c}`;
+  it("prefers current name", () => expect(favoriteLabel(fav(), { name: "Live" }, names, loc)).toBe("Live"));
+  it("falls back to snapshot", () => expect(favoriteLabel(fav(), undefined, names, loc)).toBe("Snap"));
+  it("directkey without snapshot", () =>
+    expect(favoriteLabel({ id: "x", source: { kind: "directkey", profile: 2, category: "espresso" }, snapshot: null },
+      undefined, names, loc)).toBe("Anna · L:espresso"));
+  it("recipe without snapshot uses contract name", () =>
+    expect(favoriteLabel({ id: "x", source: { kind: "recipe", recipe_type: 13 }, snapshot: null },
+      undefined, names, loc, contractTs)).toBe("Cappuccino"));
+});
+
+describe("misc", () => {
+  it("supportsFavorites", () => {
+    expect(supportsFavorites(contractTs)).toBe(false);
+    expect(supportsFavorites(null)).toBe(false);
+    expect(supportsFavorites({ capabilities: { supports_favorites: true } } as unknown as UiContract)).toBe(true);
+  });
+  it("sourceKey / findFavorite / MAX", () => {
+    expect(sourceKey({ kind: "directkey", profile: 1, category: "milk" })).toBe("dk:1:milk");
+    expect(sourceKey({ kind: "recipe", recipe_type: 5 })).toBe("r:5");
+    expect(findFavorite([fav()], { kind: "recipe", recipe_type: 1 })?.id).toBe("f1");
+    expect(MAX_FAVORITES).toBe(8);
+  });
+});
+
+describe("subscribeFavorites", () => {
+  it("subscribes with entry_id", async () => {
+    const unsub = vi.fn();
+    const subscribeMessage = vi.fn().mockResolvedValue(unsub);
+    const cb = vi.fn();
+    const off = await subscribeFavorites({ connection: { subscribeMessage } } as never, "e1", cb);
+    expect(subscribeMessage.mock.calls[0][1]).toEqual({ type: "melitta_barista/favorites/subscribe", entry_id: "e1" });
+    subscribeMessage.mock.calls[0][0]({ favorites: [], revision: "r", max: 8 });
+    expect(cb).toHaveBeenCalledWith({ favorites: [], revision: "r", max: 8 });
+    off();
+    expect(unsub).toHaveBeenCalled();
+  });
+  it("does not throw without connection", async () => {
+    const off = await subscribeFavorites({} as never, "e1", vi.fn());
+    expect(() => off()).not.toThrow();
+  });
+});

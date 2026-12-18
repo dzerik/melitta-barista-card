@@ -1,0 +1,86 @@
+// Cross-profile favorites: model helpers. The websocket client lives in api.ts.
+
+import type { UiContract } from "./contract";
+
+export const MAX_FAVORITES = 8;
+
+export type DirectKeyCategory =
+  | "espresso" | "cafe_creme" | "cappuccino" | "latte_macchiato"
+  | "milk_froth" | "milk" | "water";
+
+export type FavoriteSource =
+  | { kind: "directkey"; profile: number; category: DirectKeyCategory }
+  | { kind: "recipe"; recipe_type: number };
+
+export interface FavoriteSnapshot {
+  name: string;
+  recipe_type: number;
+  c1: Record<string, unknown>;
+  c2: Record<string, unknown>;
+}
+
+export interface Favorite {
+  id: string;
+  source: FavoriteSource;
+  snapshot: FavoriteSnapshot | null;
+}
+
+export interface FavoritesPayload {
+  favorites: Favorite[];
+  revision: string;
+  max: number;
+}
+
+/** Absent on integrations older than the favorites feature. */
+export function supportsFavorites(contract: UiContract | null | undefined): boolean {
+  return contract?.capabilities?.supports_favorites === true;
+}
+
+export function sourceKey(source: FavoriteSource): string {
+  return source.kind === "directkey"
+    ? `dk:${source.profile}:${source.category}`
+    : `r:${source.recipe_type}`;
+}
+
+export function findFavorite(list: Favorite[], source: FavoriteSource): Favorite | undefined {
+  const key = sourceKey(source);
+  return list.find((f) => sourceKey(f.source) === key);
+}
+
+/**
+ * recipe_type = recipe_id - 200, with recipe_id taken from contract.recipes
+ * (matched by name) — never from the list position, which differs per model.
+ */
+export function recipeSourceForName(
+  name: string, contract: UiContract | null | undefined,
+): FavoriteSource | null {
+  const r = contract?.recipes?.find((x) => x.name === name);
+  return r ? { kind: "recipe", recipe_type: r.recipe_id - 200 } : null;
+}
+
+const COMPARED = ["process", "intensity", "aroma", "temperature", "shots", "portion_ml"] as const;
+
+export function isChangedAtMachine(
+  fav: Favorite, current: Record<string, unknown> | undefined,
+): boolean {
+  const snap = fav.snapshot;
+  if (!snap || !current) return false;
+  if (snap.recipe_type !== current.recipe_type) return true;
+  return COMPARED.some((k) => snap.c1[k] !== current[`c1_${k}`]);
+}
+
+export function favoriteLabel(
+  fav: Favorite,
+  current: Record<string, unknown> | undefined,
+  profileNames: Record<number, string>,
+  localizeCategory: (category: string) => string,
+  contract?: UiContract | null,
+): string {
+  if (typeof current?.name === "string" && current.name) return current.name;
+  if (fav.snapshot?.name) return fav.snapshot.name;
+  const s = fav.source;
+  if (s.kind === "directkey") {
+    return `${profileNames[s.profile] ?? `#${s.profile}`} · ${localizeCategory(s.category)}`;
+  }
+  return contract?.recipes?.find((r) => r.recipe_id - 200 === s.recipe_type)?.name ?? `#${s.recipe_type}`;
+}

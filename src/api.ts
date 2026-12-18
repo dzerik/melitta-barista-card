@@ -6,6 +6,7 @@ import type { HomeAssistant } from "custom-card-helpers";
 import { freestyleHoppers, type ResolvedParameters } from "./contract-wiring";
 import { SERVICE_DOMAIN } from "./const";
 import { toServicePayload, type RecipeComponents } from "./recipe";
+import type { FavoriteSource, FavoritesPayload } from "./favorites";
 import type { SommelierFavorite, SommelierHoppers, SommelierQuickRecipe } from "./types";
 
 export function pressButton(hass: HomeAssistant, prefix: string, suffix: string): Promise<unknown> {
@@ -163,4 +164,43 @@ export async function fetchDirectKeyIcons(
   } catch {
     return {};
   }
+}
+
+// -- Cross-profile favorites (melitta_barista/favorites/*) -------------------
+
+const FAV = "melitta_barista/favorites";
+
+/** Live favorites feed. Never throws; without a connection the unsubscribe is a no-op. */
+export async function subscribeFavorites(
+  hass: HomeAssistant, entryId: string, onPayload: (p: FavoritesPayload) => void,
+): Promise<() => void> {
+  const conn = (hass as unknown as {
+    connection?: { subscribeMessage?: (cb: (e: FavoritesPayload) => void, msg: object) => Promise<() => void> };
+  }).connection;
+  if (!conn?.subscribeMessage) return () => {};
+  return conn.subscribeMessage(onPayload, { type: `${FAV}/subscribe`, entry_id: entryId });
+}
+
+export function addFavorite(hass: HomeAssistant, entryId: string, source: FavoriteSource): Promise<unknown> {
+  return hass.callWS({ type: `${FAV}/add`, entry_id: entryId, source });
+}
+
+export function removeFavorite(hass: HomeAssistant, entryId: string, id: string): Promise<unknown> {
+  return hass.callWS({ type: `${FAV}/remove`, entry_id: entryId, favorite_id: id });
+}
+
+export function reorderFavorites(
+  hass: HomeAssistant, entryId: string, ids: string[], revision: string,
+): Promise<unknown> {
+  return hass.callWS({ type: `${FAV}/reorder`, entry_id: entryId, favorite_ids: ids, revision });
+}
+
+export function refreshFavoriteSnapshot(hass: HomeAssistant, entryId: string, id: string): Promise<unknown> {
+  return hass.callWS({ type: `${FAV}/refresh_snapshot`, entry_id: entryId, favorite_id: id });
+}
+
+export function brewFavorite(
+  hass: HomeAssistant, entryId: string, id: string, twoCups: boolean,
+): Promise<unknown> {
+  return hass.callWS({ type: `${FAV}/brew`, entry_id: entryId, favorite_id: id, two_cups: twoCups });
 }
