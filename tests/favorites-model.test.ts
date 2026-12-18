@@ -77,6 +77,22 @@ describe("favoriteLabel", () => {
   it("directkey without snapshot", () =>
     expect(favoriteLabel({ id: "x", source: { kind: "directkey", profile: 2, category: "espresso" }, snapshot: null },
       undefined, names, loc)).toBe("Anna · L:espresso"));
+  it("directkey with live slot uses the DirectKey tile label, not the raw name", () => {
+    const dk: Favorite = {
+      id: "m", source: { kind: "directkey", profile: 0, category: "milk_froth" },
+      snapshot: { name: "Milk Froth", recipe_type: 22, c1: {}, c2: {} },
+    };
+    const live = { configured_recipe: { type: 22, name: "Milk Froth", name_key: "milk_froth" } };
+    const tile = (c: string, l?: Record<string, unknown>) => (l ? `Tile:${c}` : `L:${c}`);
+    expect(favoriteLabel(dk, live, names, tile)).toBe("Tile:milk_froth");
+  });
+  it("directkey without live slot keeps the snapshot name", () => {
+    const dk: Favorite = {
+      id: "c", source: { kind: "directkey", profile: 1, category: "cappuccino" },
+      snapshot: { name: "Café au Lait", recipe_type: 16, c1: {}, c2: {} },
+    };
+    expect(favoriteLabel(dk, undefined, names, loc)).toBe("Café au Lait");
+  });
   it("recipe without snapshot uses contract name", () =>
     expect(favoriteLabel({ id: "x", source: { kind: "recipe", recipe_type: 13 }, snapshot: null },
       undefined, names, loc, contractTs)).toBe("Cappuccino"));

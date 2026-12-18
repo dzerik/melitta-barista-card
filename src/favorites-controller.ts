@@ -321,7 +321,8 @@ export interface FavoritesViewContext {
   recipes?: unknown;
   /** Current profile names by slot (renamed profiles show their new name). */
   profileNames: Record<number, string>;
-  localizeCategory: (category: string) => string;
+  /** DirectKey tile label; with the live slot, its localized configured name. */
+  directKeyLabel: (category: string, live?: Record<string, unknown>) => string;
 }
 
 export interface FavoritesView {
@@ -361,7 +362,7 @@ export function favoritesView(favorites: Favorite[], ctx: FavoritesViewContext):
   const view: FavoritesView = { labels: {}, changed: {}, missingSnapshot: {} };
   for (const fav of favorites) {
     const live = liveFor(fav, ctx.dk, ctx.recipes, ctx.contract);
-    view.labels[fav.id] = favoriteLabel(fav, live, ctx.profileNames, ctx.localizeCategory, ctx.contract);
+    view.labels[fav.id] = favoriteLabel(fav, live, ctx.profileNames, ctx.directKeyLabel, ctx.contract);
     view.changed[fav.id] = isChangedAtMachine(fav, live);
     view.missingSnapshot[fav.id] = fav.snapshot === null;
   }

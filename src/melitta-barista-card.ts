@@ -1053,7 +1053,9 @@ export class MelittaBaristaCard extends LitElement {
       dk: this._getDirectKeyData(),
       recipes: this._recipeEntity()?.attributes?.recipes,
       profileNames: this._favProfiles().names,
-      localizeCategory: (category) => directKeyCategoryLabel(category, contractMode),
+      directKeyLabel: (category, live) => live
+        ? directKeyRecipeLabel(category, live as unknown as DirectKeyRecipe, contractMode)
+        : directKeyCategoryLabel(category, contractMode),
     });
     return html`${notice}${renderFavorites(fav.sectionProps(view, {
       twoCups: this._twoCups,

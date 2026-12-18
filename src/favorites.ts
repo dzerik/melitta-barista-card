@@ -90,15 +90,20 @@ export function favoriteLabel(
   fav: Favorite,
   current: Record<string, unknown> | undefined,
   profileNames: Record<number, string>,
-  localizeCategory: (category: string) => string,
+  directKeyLabel: (category: string, current?: Rec) => string,
   contract?: UiContract | null,
 ): string {
+  const s = fav.source;
+  // A live DirectKey slot with a configured drink reads exactly like its tile
+  // (the localized configured name), never the raw English machine name.
+  if (s.kind === "directkey" && current && configuredRecipe(current)) {
+    return directKeyLabel(s.category, current);
+  }
   const liveName = current?.name ?? (current ? configuredRecipe(current)?.name : undefined);
   if (typeof liveName === "string" && liveName) return liveName;
   if (fav.snapshot?.name) return fav.snapshot.name;
-  const s = fav.source;
   if (s.kind === "directkey") {
-    return `${profileNames[s.profile] ?? `#${s.profile}`} · ${localizeCategory(s.category)}`;
+    return `${profileNames[s.profile] ?? `#${s.profile}`} · ${directKeyLabel(s.category)}`;
   }
   return contract?.recipes?.find((r) => r.recipe_id - 200 === s.recipe_type)?.name ?? `#${s.recipe_type}`;
 }
