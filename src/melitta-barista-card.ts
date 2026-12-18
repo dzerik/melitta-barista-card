@@ -970,6 +970,7 @@ export class MelittaBaristaCard extends LitElement {
       ${renderReadings(this.hass, section("care"))}
       ${this._config.show_settings ? this._renderSettings(offline ? section("settings") : [], hideControls) : nothing}
       ${!offline && this._editDk ? this._renderEditDialog() : nothing}
+      ${this._renderFavoriteEditDialog()}
     </ha-card>`;
   }
 
@@ -1042,14 +1043,9 @@ export class MelittaBaristaCard extends LitElement {
     this._selectProfile(slot);
   }
 
-  private _renderFavorites() {
-    const fav = this._fav;
-    const notice = fav.notice
-      ? html`<div class="fav-notice" role="alert">${fav.notice}</div>` : nothing;
-    const tab = this._favoritesTabProps();
-    if (fav.favorites.length === 0 || tab?.active === false) return notice;
+  private _favoritesView() {
     const contractMode = this._dkModel().source === "contract";
-    const view = favoritesView(fav.favorites, {
+    return favoritesView(this._fav.favorites, {
       contract: this._contract,
       dk: this._getDirectKeyData(),
       recipes: this._recipeEntity()?.attributes?.recipes,
@@ -1058,8 +1054,15 @@ export class MelittaBaristaCard extends LitElement {
         ? directKeyRecipeLabel(category, live as unknown as DirectKeyRecipe, contractMode)
         : directKeyCategoryLabel(category, contractMode),
     });
+  }
+
+  /** At ha-card level, outside the offline-disabled fieldsets (fixed overlay, closable offline). */
+  private _renderFavoriteEditDialog() {
+    const fav = this._fav;
     const draft = fav.editDraft;
-    const dialog = draft ? renderFavoriteEditDialog({
+    if (!draft) return nothing;
+    const view = this._favoritesView();
+    return renderFavoriteEditDialog({
       draft,
       namePlaceholder: view.autoLabels[draft.id] ?? "",
       captionPlaceholder: view.autoCaptions[draft.id] ?? "",
@@ -1068,12 +1071,21 @@ export class MelittaBaristaCard extends LitElement {
       onToggleHidden: () => fav.setDraft({ hidden: !fav.editDraft?.hidden }),
       onSave: () => fav.saveEdit(),
       onCancel: () => fav.closeEdit(),
-    }) : nothing;
-    return html`${notice}${dialog}${renderFavorites(fav.sectionProps(view, {
+    });
+  }
+
+  private _renderFavorites() {
+    const fav = this._fav;
+    const notice = fav.notice
+      ? html`<div class="fav-notice" role="alert">${fav.notice}</div>` : nothing;
+    const tab = this._favoritesTabProps();
+    if (fav.favorites.length === 0 || tab?.active === false) return notice;
+    const view = this._favoritesView();
+    return html`${notice}${renderFavorites(fav.sectionProps(view, {
       twoCups: this._twoCups,
       withHeading: !tab,
       onToggleTwoCups: () => { this._twoCups = !this._twoCups; },
-      renderIcon: (f, size, uid) => renderFavoriteIcon(f, view.labels[f.id], size, uid, {
+      renderIcon: (f, size, uid) => renderFavoriteIcon(f, view.autoLabels[f.id], size, uid, {
         dkIcons: this._dkIcons, cupStyle: this._config.cup_style,
         recipeIcon: (name, sz, id) => this._renderRecipeIcon(name, sz, id),
       }),

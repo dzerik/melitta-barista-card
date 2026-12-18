@@ -505,3 +505,30 @@ describe("favorite caption and edit dialog in the card", () => {
     expect(t.full()).not.toContain("edit-overlay");
   });
 });
+
+describe("renamed favorites (fix round 1)", () => {
+  const recFav = (extra: Partial<Favorite> = {}): Favorite =>
+    ({ id: "r1", source: { kind: "recipe", recipe_type: 0 }, snapshot: null, ...extra });
+
+  it("a renamed recipe favorite still looks its icon up by the recipe name", async () => {
+    const t = setup();
+    const icon = vi.spyOn(t.card, "_renderRecipeIcon").mockReturnValue("ICON" as never);
+    await t.deliver(payload([recFav({ name: "Henrikes Latte" })]));
+    const html = t.full();
+    expect(html).toContain("Henrikes Latte");
+    expect(icon).toHaveBeenCalled();
+    const names = icon.mock.calls.map((c: unknown[]) => c[0]);
+    expect(names).toContain("Espresso");
+    expect(names).not.toContain("Henrikes Latte");
+  });
+
+  it("the edit dialog sits outside every machine-controls fieldset, so it stays usable offline", async () => {
+    const t = setup();
+    await t.deliver(payload([dkFav("f1", 2)]));
+    t.card._fav.toggleSorting();
+    t.card._fav.openEdit("f1");
+    const html = t.full();
+    expect(html).toContain("edit-overlay");
+    expect(html.indexOf("edit-overlay")).toBeGreaterThan(html.lastIndexOf("</fieldset>"));
+  });
+});
