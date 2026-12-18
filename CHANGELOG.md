@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Reorder favorites by drag and drop. A sort icon below the Favorites tiles switches to sort mode, where tiles can be moved with mouse or touch and nothing is brewed. Requires an integration that reports `supports_favorites`; set `show_favorites: false` to hide favorites.
+
 ## [2.17.0] — 2026-12-27
 
 - Keep confirmed readings visible while the machine is offline. Controls are dimmed and locked or can be hidden in the editor. Show reported care reminders and highlight matching actions.

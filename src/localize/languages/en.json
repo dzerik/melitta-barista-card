@@ -94,9 +94,13 @@
     "add_star": "Add {drink} to favorites",
     "remove_star": "Remove {drink} from favorites",
     "full_star": "Favorites are full (max. {max})",
+    "sort": "Sort favorites",
+    "sort_done": "Done sorting",
+    "sort_hint": "Drag tiles to reorder",
     "error": {
       "brew_failed": "The favorite could not be brewed.",
       "favorites_full": "The favorites list is full.",
+      "invalid_order": "The favorites changed elsewhere. Please try again.",
       "generic": "Favorites: {message}"
     }
   },

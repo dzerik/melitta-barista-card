@@ -25,6 +25,9 @@ export interface FavoritesSectionProps {
   selectedId: string | null;
   twoCups: boolean;
   sorting: boolean;
+  /** Drag in progress: the dragged favorite and the tile under the pointer. */
+  dragId: string | null;
+  dropIndex: number | null;
   /** Without the tab bar (show_profiles: false) the section names itself. */
   withHeading: boolean;
   onTileClick: (id: string) => void;
@@ -32,6 +35,9 @@ export interface FavoritesSectionProps {
   onAcceptChange: (id: string) => void;
   onToggleSorting: () => void;
   onReorder: (ids: string[]) => void;
+  onDragStart: (id: string) => void;
+  onDragOver: (index: number | null) => void;
+  onDragEnd: () => void;
   renderIcon: (fav: Favorite, size: number, uid: string) => TemplateResult;
 }
 
@@ -46,22 +52,87 @@ export function renderFavoritesTab(tab: FavoritesTabProps): TemplateResult {
   `;
 }
 
+/** Move the id at `from` to position `to`; invalid or equal indices leave the list as is. */
+export function moveFavorite(ids: string[], from: number, to: number): string[] {
+  const ok = (i: number) => Number.isInteger(i) && i >= 0 && i < ids.length;
+  if (from === to || !ok(from) || !ok(to)) return ids.slice();
+  const out = ids.slice();
+  const [moved] = out.splice(from, 1);
+  out.splice(to, 0, moved);
+  return out;
+}
+
+/** Index of the tile rect containing the point, or null (the »2x« tile is never in `rects`). */
+export function dropIndexAt(rects: DOMRect[], x: number, y: number): number | null {
+  const i = rects.findIndex((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+  return i < 0 ? null : i;
+}
+
+interface PointerLike {
+  pointerId: number;
+  clientX: number;
+  clientY: number;
+  currentTarget: unknown;
+  preventDefault?: () => void;
+}
+
+/** Drop target under the pointer, from the favorite tiles' bounding rects only (no elementFromPoint: shadow DOM). */
+function targetUnder(e: PointerLike): number | null {
+  const grid = (e.currentTarget as Element).closest(".fav-grid");
+  if (!grid) return null;
+  const rects = Array.from(grid.querySelectorAll(".fav-card")).map((el) => el.getBoundingClientRect());
+  return dropIndexAt(rects, e.clientX, e.clientY);
+}
+
+function dragHandlers(props: FavoritesSectionProps, id: string, index: number) {
+  const end = (e: PointerLike, drop: boolean) => {
+    if (props.dragId !== id) return;
+    const to = drop ? targetUnder(e) : null;
+    try { (e.currentTarget as Element).releasePointerCapture?.(e.pointerId); } catch { /* already released */ }
+    if (to !== null && to !== index) {
+      props.onReorder(moveFavorite(props.favorites.map((f) => f.id), index, to));
+    }
+    props.onDragEnd();
+  };
+  return {
+    down: (e: PointerLike) => {
+      if (e.preventDefault) e.preventDefault();
+      (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+      props.onDragStart(id);
+    },
+    move: (e: PointerLike) => {
+      if (props.dragId !== id) return;
+      props.onDragOver(targetUnder(e));
+    },
+    up: (e: PointerLike) => end(e, true),
+    cancel: (e: PointerLike) => end(e, false),
+  };
+}
+
 export function renderFavorites(props: FavoritesSectionProps): TemplateResult | typeof nothing {
   if (props.favorites.length === 0) return nothing;
   return html`
     ${props.withHeading ? html`<div class="section-title">${localize("favorites.title")}</div>` : nothing}
-    <div class="dk-grid fav-grid">
-      ${props.favorites.map((fav) => {
+    <div class="dk-grid fav-grid" ?data-sorting=${props.sorting}>
+      ${props.favorites.map((fav, index) => {
         const id = fav.id;
         const isSelected = props.selectedId === id;
         const needsSnapshot = props.missingSnapshot[id] === true;
         const isChanged = props.changed[id] === true;
         const label = props.labels[id] ?? id;
+        const drag = props.sorting ? dragHandlers(props, id, index) : null;
         return html`
           <button type="button" class="dk-card fav-card"
             ?data-selected=${isSelected}
             ?data-changed=${isChanged}
+            ?data-dragging=${props.dragId === id}
+            ?data-drop-target=${props.dragId !== null && props.dragId !== id && props.dropIndex === index}
+            @pointerdown=${drag ? drag.down : nothing}
+            @pointermove=${drag ? drag.move : nothing}
+            @pointerup=${drag ? drag.up : nothing}
+            @pointercancel=${drag ? drag.cancel : nothing}
             @click=${() => {
+              if (props.sorting) return;
               if (needsSnapshot || isChanged) props.onAcceptChange(id);
               else props.onTileClick(id);
             }}>
@@ -82,11 +153,24 @@ export function renderFavorites(props: FavoritesSectionProps): TemplateResult | 
 
       <!-- 2x toggle -->
       <button type="button" class="dk-card" ?data-selected=${props.twoCups}
-        @click=${() => props.onToggleTwoCups()}>
+        ?disabled=${props.sorting}
+        @click=${() => { if (!props.sorting) props.onToggleTwoCups(); }}>
         <div class="dk-2x">2x</div>
         <span class="dk-card-label">
           ${props.twoCups ? localize("directkey.two_cups_on") : localize("directkey.two_cups")}
         </span>
+      </button>
+    </div>
+    <div class="fav-bar">
+      ${props.sorting ? html`<span class="fav-sort-hint">${localize("favorites.sort_hint")}</span>` : nothing}
+      <button type="button" class="fav-sort-btn" ?data-active=${props.sorting}
+        aria-pressed=${props.sorting ? "true" : "false"}
+        aria-label=${props.sorting ? localize("favorites.sort_done") : localize("favorites.sort")}
+        title=${props.sorting ? localize("favorites.sort_done") : localize("favorites.sort")}
+        @click=${() => props.onToggleSorting()}>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path fill="currentColor" d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/>
+        </svg>
       </button>
     </div>
   `;

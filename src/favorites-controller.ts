@@ -28,6 +28,9 @@ export class FavoritesController {
   initialSwitchDone = false;
   selectedId: string | null = null;
   sorting = false;
+  /** Drag in progress (sort mode): the dragged favorite and the tile under the pointer. */
+  dragId: string | null = null;
+  dropIndex: number | null = null;
   notice: string | null = null;
 
   private _gen = 0;
@@ -87,10 +90,15 @@ export class FavoritesController {
       favorites: this.favorites, ...view, ...ui,
       selectedId: this.selectedId,
       sorting: this.sorting,
+      dragId: this.dragId,
+      dropIndex: this.dropIndex,
       onTileClick: (id) => this.tap(id, ui.twoCups),
       onAcceptChange: (id) => this.accept(id),
       onToggleSorting: () => this.toggleSorting(),
       onReorder: (ids) => this.reorder(ids),
+      onDragStart: (id) => this.dragStart(id),
+      onDragOver: (index) => this.dragOver(index),
+      onDragEnd: () => this.dragEnd(),
     };
   }
 
@@ -115,6 +123,7 @@ export class FavoritesController {
 
   /** First tap selects the favorite, the second brews it. */
   tap(id: string, twoCups: boolean): void {
+    if (this.sorting) return; // sort mode never brews
     if (this.selectedId !== id) { this.select(id); return; }
     this._call((hass, entryId) => api.brewFavorite(hass, entryId, id, twoCups));
   }
@@ -160,6 +169,28 @@ export class FavoritesController {
 
   toggleSorting(): void {
     this.sorting = !this.sorting;
+    this.dragId = null;
+    this.dropIndex = null;
+    this._requestUpdate();
+  }
+
+  dragStart(id: string): void {
+    this.dragId = id;
+    this.dropIndex = null;
+    this._requestUpdate();
+  }
+
+  dragOver(index: number | null): void {
+    if (this.dragId === null || index === this.dropIndex) return;
+    this.dropIndex = index;
+    this._requestUpdate();
+  }
+
+  /** Drop, pointercancel and leaving the mode all end here. */
+  dragEnd(): void {
+    if (this.dragId === null && this.dropIndex === null) return;
+    this.dragId = null;
+    this.dropIndex = null;
     this._requestUpdate();
   }
 
@@ -201,6 +232,8 @@ export class FavoritesController {
       this.tabActive = false;
       this.selectedId = null;
       this.sorting = false;
+      this.dragId = null;
+      this.dropIndex = null;
     } else {
       if (first && !this.tabTouched) this.tabActive = true;
       if (this.selectedId !== null && !p.favorites.some((f) => f.id === this.selectedId)) {
@@ -225,6 +258,8 @@ export class FavoritesController {
     this.initialSwitchDone = false;
     this.selectedId = null;
     this.sorting = false;
+    this.dragId = null;
+    this.dropIndex = null;
     this.notice = null;
   }
 }

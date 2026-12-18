@@ -94,9 +94,13 @@
     "add_star": "{drink} zu den Favoriten hinzufügen",
     "remove_star": "{drink} aus den Favoriten entfernen",
     "full_star": "Favoriten sind voll (max. {max})",
+    "sort": "Favoriten sortieren",
+    "sort_done": "Sortieren beenden",
+    "sort_hint": "Kacheln zum Umordnen ziehen",
     "error": {
       "brew_failed": "Der Favorit konnte nicht gebrüht werden.",
       "favorites_full": "Die Favoritenliste ist voll.",
+      "invalid_order": "Die Favoriten wurden anderswo geändert. Bitte erneut versuchen.",
       "generic": "Favoriten: {message}"
     }
   },

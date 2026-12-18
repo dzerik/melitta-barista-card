@@ -20,6 +20,7 @@ A custom Lovelace card for the [Melitta Barista Smart](https://github.com/dzerik
 - **Recipe grid** -- dynamic recipe icons show ingredient layers, fill level, foam and crema in distinct espresso cups, regular cups and tall glasses; DirectKey tiles show configured drink names and quantities
 - **Freestyle builder** -- custom drink with two components, intensity, aroma, temperature, shots, milk or froth and portion size, with a live glass preview and total volume
 - **AI Sommelier** -- bean hopper overview, favorite recipes with one-tap brew, and a "Surprise me" recipe generator (requires the integration's Sommelier feature)
+- **Favorites** -- a leading Favorites tab with your cross-profile favorite drinks: star any recipe or DirectKey tile, tap once to select and again to brew, and reorder the tiles by drag and drop in sort mode (requires an integration that reports `supports_favorites`)
 - **Cup statistics** -- total counter and per-recipe stats dashboard
 - **Maintenance** -- easy clean, intensive clean, descaling, evaporating, water filter management
 - **Machine settings** -- toggles and sliders for energy saving, auto bean select, rinsing, water hardness, auto-off, brew temperature
@@ -118,6 +119,7 @@ scale: 1.25
 | `show_status`      | boolean | true          | Show machine state badge and action alerts     |
 | `show_profiles`    | boolean | true          | Show user profile tabs (when >1 profile)       |
 | `show_recipes`     | boolean | true          | Show recipe selector when machine is ready     |
+| `show_favorites`   | boolean | true          | Show the Favorites tab and the star on every tile (needs integration capability `supports_favorites`) |
 | `show_freestyle`   | boolean | false         | Show freestyle drink builder                   |
 | `show_sommelier`   | boolean | false         | Show AI Sommelier section                      |
 | `show_stats`       | boolean | false         | Show cup statistics section                    |
@@ -138,6 +140,10 @@ coffee and water shown as one diluted liquid. The glass renderer is bundled
 with the card and uses one shared WebGL context. Unsupported graphics devices
 automatically show the classic SVG; `cup_style: classic` restores it explicitly.
 Values outside `0.8`–`2` are clamped.
+
+### Favorites
+
+With an integration that reports the capability `supports_favorites`, every recipe and DirectKey tile shows a star. Starred drinks appear in the **Favorites** tab at the start of the profile bar and work across profiles. The first tap on a favorite selects it, the second brews it (the `2x` tile brews two cups). Use the sort icon below the tiles to switch to sort mode: drag a tile onto another tile with mouse or touch to move it. Nothing is brewed while sorting, and the `2x` tile stays in place. Set `show_favorites: false` to hide the tab and the stars.
 
 If you have multiple Melitta machines, use the visual editor dropdown to select the desired device, or set `entity_prefix` manually.
 

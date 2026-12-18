@@ -577,6 +577,44 @@ export const cardStyles = css`
     border-radius: var(--mbc-radius);
   }
 
+  /* -- Favorites: sort mode -- */
+  .fav-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 0 12px 8px;
+  }
+  .fav-sort-hint { font-size: .6875em; color: var(--mbc-text2); }
+  .fav-sort-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: max(36px, calc(var(--mbc-scale, 1) * 36px));
+    height: max(36px, calc(var(--mbc-scale, 1) * 36px));
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--mbc-radius);
+    background: transparent;
+    color: var(--mbc-text2);
+    cursor: pointer;
+    appearance: none;
+  }
+  .fav-sort-btn[data-active] { color: var(--mbc-text); border-color: var(--mbc-tile-border); }
+  .fav-sort-btn:focus-visible { outline: 2px solid var(--mbc-text); outline-offset: -2px; }
+  .fav-grid[data-sorting] .fav-card {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .fav-grid[data-sorting] .fav-card[data-dragging] { opacity: .5; cursor: grabbing; }
+  .fav-grid[data-sorting] .fav-card[data-drop-target] {
+    border-color: var(--mbc-text);
+    box-shadow: 0 0 0 2px var(--mbc-text);
+  }
+  .fav-grid[data-sorting] .dk-card:not(.fav-card) { opacity: .4; cursor: default; }
+
   /* -- Brew button -- */
   .brew-btn {
     display: flex;
