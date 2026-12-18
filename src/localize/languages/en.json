@@ -101,6 +101,12 @@
       "brew_failed": "The favorite could not be brewed.",
       "favorites_full": "The favorites list is full.",
       "invalid_order": "The favorites changed elsewhere. Please try again.",
+      "not_cached": "The machine is off or its recipes have not been read yet. Try again when it is on.",
+      "duplicate": "This drink is already a favorite.",
+      "not_found": "This favorite no longer exists.",
+      "unsupported": "This drink can't be saved as a favorite on this machine.",
+      "no_device": "The coffee machine is not available right now.",
+      "unknown_command": "Home Assistant is still starting or the integration is out of date. Please try again shortly.",
       "generic": "Favorites: {message}"
     }
   },

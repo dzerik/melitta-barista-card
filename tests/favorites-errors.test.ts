@@ -1,0 +1,40 @@
+import { afterEach, describe, expect, it } from "vitest";
+import type { HomeAssistant } from "custom-card-helpers";
+import { FavoritesController } from "../src/favorites-controller";
+import { setLanguage } from "../src/localize/localize";
+
+const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+const CODES = ["not_cached", "duplicate", "not_found", "unsupported", "no_device", "unknown_command"];
+
+/** The notice a failed write with this server error code produces. */
+async function notice(code: string): Promise<string | null> {
+  const c = new FavoritesController(() => {});
+  c.write(() => Promise.reject({ code, message: `server text for ${code}` }));
+  await flush();
+  const text = c.notice;
+  c.disconnect();
+  return text;
+}
+
+afterEach(() => setLanguage(undefined));
+
+describe("favorites error notices", () => {
+  it.each(["de", "en"])("speak %s instead of echoing the English server message", async (lang) => {
+    setLanguage({ locale: { language: lang } } as unknown as HomeAssistant);
+    for (const code of CODES) {
+      const text = await notice(code);
+      expect(text, code).toBeTruthy();
+      expect(text, code).not.toContain("server text");
+    }
+  });
+
+  it("explains not_cached in German as machine off or recipes not read yet", async () => {
+    setLanguage({ locale: { language: "de" } } as unknown as HomeAssistant);
+    expect(await notice("not_cached")).toMatch(/Maschine ist aus/);
+  });
+
+  it("unknown codes still fall back to the generic text with the server message", async () => {
+    setLanguage({ locale: { language: "en" } } as unknown as HomeAssistant);
+    expect(await notice("something_else")).toBe("Favorites: server text for something_else");
+  });
+});
