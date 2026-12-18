@@ -24,6 +24,10 @@ export interface Favorite {
   id: string;
   source: FavoriteSource;
   snapshot: FavoriteSnapshot | null;
+  /** Own drink name; replaces the name from the machine. */
+  name?: string;
+  /** Own caption line; "" = hidden, absent = automatic. */
+  caption?: string;
 }
 
 export interface FavoritesPayload {
@@ -93,6 +97,7 @@ export function favoriteLabel(
   directKeyLabel: (category: string, current?: Rec) => string,
   contract?: UiContract | null,
 ): string {
+  if (fav.name) return fav.name;
   const s = fav.source;
   // A live DirectKey slot with a configured drink reads exactly like its tile
   // (the localized configured name), never the raw English machine name.
@@ -106,4 +111,11 @@ export function favoriteLabel(
     return `${profileNames[s.profile] ?? `#${s.profile}`} · ${directKeyLabel(s.category)}`;
   }
   return contract?.recipes?.find((r) => r.recipe_id - 200 === s.recipe_type)?.name ?? `#${s.recipe_type}`;
+}
+
+/** Caption line above the drink name: own text, hidden (""), or the profile name of a DirectKey favorite. */
+export function favoriteCaption(fav: Favorite, profileNames: Record<number, string>): string | null {
+  if (fav.caption === "") return null;
+  if (fav.caption) return fav.caption;
+  return fav.source.kind === "directkey" ? profileNames[fav.source.profile] ?? null : null;
 }

@@ -94,9 +94,15 @@
     "add_star": "{drink} zu den Favoriten hinzufügen",
     "remove_star": "{drink} aus den Favoriten entfernen",
     "full_star": "Favoriten sind voll (max. {max})",
-    "sort": "Favoriten sortieren",
-    "sort_done": "Sortieren beenden",
-    "sort_hint": "Kacheln zum Umordnen ziehen",
+    "sort": "Favoriten bearbeiten",
+    "sort_done": "Bearbeiten beenden",
+    "sort_hint": "Ziehen zum Umordnen, Stift zum Umbenennen",
+    "edit_tile": "{drink} bearbeiten",
+    "edit_title": "Favorit bearbeiten",
+    "field_name": "Name",
+    "field_caption": "Zusatzzeile",
+    "hide_caption": "Zusatzzeile ausblenden",
+    "show_caption": "Zusatzzeile einblenden",
     "error": {
       "brew_failed": "Der Favorit konnte nicht gebrüht werden.",
       "favorites_full": "Die Favoritenliste ist voll.",
@@ -107,7 +113,8 @@
       "unsupported": "Dieses Getränk kann auf dieser Maschine nicht als Favorit gespeichert werden.",
       "no_device": "Die Kaffeemaschine ist gerade nicht erreichbar.",
       "unknown_command": "Home Assistant startet noch oder die Integration ist nicht aktuell. Bitte gleich noch einmal versuchen.",
-      "generic": "Favoriten: {message}"
+      "generic": "Favoriten: {message}",
+      "invalid_label": "Der Text ist zu lang (max. 40 Zeichen)."
     }
   },
   "freestyle": {

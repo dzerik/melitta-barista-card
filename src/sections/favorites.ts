@@ -18,6 +18,8 @@ export interface FavoritesSectionProps {
   favorites: Favorite[];
   /** Display name per favorite id. */
   labels: Record<string, string>;
+  /** Small caption line above the name; null = none. */
+  captions: Record<string, string | null>;
   /** The machine's live recipe no longer matches the stored snapshot. */
   changed: Record<string, boolean>;
   /** No snapshot stored yet (nothing to brew until it is taken over). */
@@ -34,6 +36,10 @@ export interface FavoritesSectionProps {
   onToggleTwoCups: () => void;
   onAcceptChange: (id: string) => void;
   onToggleSorting: () => void;
+  /** Pencil in edit mode: open the name/caption dialog. */
+  onEdit: (id: string) => void;
+  /** Accessible label of a tile's pencil. */
+  editLabel: (drink: string) => string;
   onReorder: (ids: string[]) => void;
   onDragStart: (id: string) => void;
   onDragOver: (index: number | null) => void;
@@ -117,6 +123,21 @@ function dragHandlers(props: FavoritesSectionProps, id: string, index: number) {
   };
 }
 
+/** Pencil of edit mode: its own button beside the tile, never inside it. */
+export function renderFavoriteEditButton(p: { label: string; onEdit: () => void }): TemplateResult {
+  const stop = (e: Event) => e.stopPropagation();
+  return html`
+    <button type="button" class="fav-edit-btn" aria-label=${p.label} title=${p.label}
+      @click=${(e: Event) => { stop(e); p.onEdit(); }}
+      @pointerdown=${stop}
+      @pointerup=${stop}>
+      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+        <path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+      </svg>
+    </button>
+  `;
+}
+
 export function renderFavorites(props: FavoritesSectionProps): TemplateResult | typeof nothing {
   if (props.favorites.length === 0) return nothing;
   return html`
@@ -128,6 +149,7 @@ export function renderFavorites(props: FavoritesSectionProps): TemplateResult | 
         const needsSnapshot = props.missingSnapshot[id] === true;
         const isChanged = props.changed[id] === true;
         const label = props.labels[id] ?? id;
+        const caption = props.captions?.[id] ?? null;
         const drag = props.sorting ? dragHandlers(props, id, index) : null;
         const tile = html`
           <button type="button" class="dk-card fav-card"
@@ -145,26 +167,35 @@ export function renderFavorites(props: FavoritesSectionProps): TemplateResult | 
               else props.onTileClick(id);
             }}>
             ${props.renderIcon(fav, 64, `fav-${id}`)}
-            <span class="dk-card-label">
-              ${isSelected && !needsSnapshot
-                ? localize("directkey.brew_drink", { drink: label })
-                : label}
+            <span class="dk-card-label fav-label">
+              ${caption ? html`<span class="fav-caption">${caption}</span>` : nothing}
+              <span class="fav-name">
+                ${isSelected && !needsSnapshot
+                  ? localize("directkey.brew_drink", { drink: label })
+                  : label}
+              </span>
             </span>
             ${needsSnapshot
               ? html`<span class="fav-hint">${localize("favorites.accept_snapshot")}</span>`
               : nothing}
           </button>
         `;
-        if (needsSnapshot || !isChanged) return tile;
-        // The changed hint is its own button beside the tile (no button in a
-        // button): tapping it applies the change, the tile itself still brews.
+        const pencil = props.sorting
+          ? renderFavoriteEditButton({ label: props.editLabel(label), onEdit: () => props.onEdit(id) })
+          : nothing;
+        const showHint = !needsSnapshot && isChanged;
+        if (!showHint && !props.sorting) return tile;
+        // The changed hint and the pencil are their own buttons beside the
+        // tile (no button in a button): the hint applies the change, the
+        // pencil opens the dialog, the tile itself still brews or drags.
         return html`
-          <div class="fav-tile-wrap fav-changed-wrap">
+          <div class="fav-tile-wrap ${showHint ? "fav-changed-wrap" : ""}">
             ${tile}
-            <button type="button" class="fav-hint fav-hint-btn"
+            ${pencil}
+            ${showHint ? html`<button type="button" class="fav-hint fav-hint-btn"
               @click=${() => { if (!props.sorting) props.onAcceptChange(id); }}>
               ${localize("favorites.changed_hint")}
-            </button>
+            </button>` : nothing}
           </div>
         `;
       })}

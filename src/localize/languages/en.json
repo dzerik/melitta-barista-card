@@ -94,9 +94,15 @@
     "add_star": "Add {drink} to favorites",
     "remove_star": "Remove {drink} from favorites",
     "full_star": "Favorites are full (max. {max})",
-    "sort": "Sort favorites",
-    "sort_done": "Done sorting",
-    "sort_hint": "Drag tiles to reorder",
+    "sort": "Edit favorites",
+    "sort_done": "Done editing",
+    "sort_hint": "Drag to reorder, pencil to rename",
+    "edit_tile": "Edit {drink}",
+    "edit_title": "Edit favorite",
+    "field_name": "Name",
+    "field_caption": "Caption",
+    "hide_caption": "Hide caption",
+    "show_caption": "Show caption",
     "error": {
       "brew_failed": "The favorite could not be brewed.",
       "favorites_full": "The favorites list is full.",
@@ -107,7 +113,8 @@
       "unsupported": "This drink can't be saved as a favorite on this machine.",
       "no_device": "The coffee machine is not available right now.",
       "unknown_command": "Home Assistant is still starting or the integration is out of date. Please try again shortly.",
-      "generic": "Favorites: {message}"
+      "generic": "Favorites: {message}",
+      "invalid_label": "The text is too long (max. 40 characters)."
     }
   },
   "freestyle": {

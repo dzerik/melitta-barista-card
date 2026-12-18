@@ -475,3 +475,33 @@ describe("subscription lifecycle", () => {
     expect(() => setup({ hass: { connection: undefined } })).not.toThrow();
   });
 });
+
+describe("favorite caption and edit dialog in the card", () => {
+  it("shows the profile name as caption above the drink name, an own name replaces the machine name", async () => {
+    const t = setup();
+    await t.deliver(payload([dkFav("f1", 2), { ...dkFav("f2", 1), name: "Mein Kaffee", caption: "Henrike" }]));
+    const html = t.full();
+    expect(html).toContain("Ben");
+    expect(html.indexOf("Ben")).toBeLessThan(html.indexOf("Espresso"));
+    expect(html).toContain("Mein Kaffee");
+    expect(html).toContain("Henrike");
+  });
+
+  it("the dialog opens from the pencil, shows automatic values as placeholders and saves via websocket", async () => {
+    const t = setup();
+    await t.deliver(payload([dkFav("f1", 2)]));
+    t.card._fav.toggleSorting();
+    expect(t.full()).toContain("fav-edit-btn");
+    t.card._fav.openEdit("f1");
+    const html = t.full();
+    expect(html).toContain("edit-overlay");
+    expect(html).toContain('maxlength="40"');
+    t.card._fav.setDraft({ name: "Mein", hidden: true });
+    t.card._fav.saveEdit();
+    await flush();
+    expect(favCalls(t.callWS)).toContainEqual({
+      type: "melitta_barista/favorites/label", entry_id: "e1", favorite_id: "f1", name: "Mein", caption: "",
+    });
+    expect(t.full()).not.toContain("edit-overlay");
+  });
+});

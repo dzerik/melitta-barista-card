@@ -5,6 +5,7 @@ import type { HomeAssistant } from "custom-card-helpers";
 import * as api from "./api";
 import {
   MAX_FAVORITES,
+  favoriteCaption,
   favoriteLabel,
   findFavorite,
   isChangedAtMachine,
@@ -22,6 +23,14 @@ const NOTICE_MS = 6000;
 /** Waits between failed subscribe attempts; the last one repeats. */
 const RETRY_MS = [2000, 5000, 15000, 30000, 60000];
 
+export interface EditDraft {
+  id: string;
+  name: string;
+  caption: string;
+  /** The caption line is switched off (stored as ""). */
+  hidden: boolean;
+}
+
 export class FavoritesController {
   payload: FavoritesPayload | null = null;
   tabActive = false;
@@ -34,6 +43,8 @@ export class FavoritesController {
   dragId: string | null = null;
   dropIndex: number | null = null;
   notice: string | null = null;
+  /** Open name/caption dialog, or null. */
+  editDraft: EditDraft | null = null;
 
   private _gen = 0;
   private _hass: HomeAssistant | undefined;
@@ -141,6 +152,8 @@ export class FavoritesController {
       onTileClick: (id) => this.tap(id, ui.twoCups),
       onAcceptChange: (id) => this.accept(id),
       onToggleSorting: () => this.toggleSorting(),
+      onEdit: (id) => this.openEdit(id),
+      editLabel: (drink) => localize("favorites.edit_tile", { drink }),
       onReorder: (ids) => this.reorder(ids),
       onDragStart: (id) => this.dragStart(id),
       onDragOver: (index) => this.dragOver(index),
@@ -213,8 +226,41 @@ export class FavoritesController {
     this._requestUpdate();
   }
 
+  openEdit(id: string): void {
+    const fav = this.favorites.find((f) => f.id === id);
+    if (!fav) return;
+    this.editDraft = {
+      id, name: fav.name ?? "", caption: fav.caption ?? "", hidden: fav.caption === "",
+    };
+    this._requestUpdate();
+  }
+
+  setDraft(patch: Partial<Omit<EditDraft, "id">>): void {
+    if (!this.editDraft) return;
+    this.editDraft = { ...this.editDraft, ...patch };
+    this._requestUpdate();
+  }
+
+  closeEdit(): void {
+    if (!this.editDraft) return;
+    this.editDraft = null;
+    this._requestUpdate();
+  }
+
+  /** Empty means automatic (null); a hidden caption is stored as "". */
+  saveEdit(): void {
+    const d = this.editDraft;
+    if (!d) return;
+    this.editDraft = null;
+    const name = d.name.trim() || null;
+    const caption = d.hidden ? "" : d.caption.trim() || null;
+    this._call((hass, entryId) => api.setFavoriteLabel(hass, entryId, d.id, name, caption));
+    this._requestUpdate();
+  }
+
   toggleSorting(): void {
     this.sorting = !this.sorting;
+    this.editDraft = null;
     this.dragId = null;
     this.dropIndex = null;
     this._requestUpdate();
@@ -280,7 +326,9 @@ export class FavoritesController {
       this.sorting = false;
       this.dragId = null;
       this.dropIndex = null;
+      this.editDraft = null;
     } else {
+      if (this.editDraft && !p.favorites.some((f) => f.id === this.editDraft!.id)) this.editDraft = null;
       if (first && !this.tabTouched) this.tabActive = true;
       if (this.selectedId !== null && !p.favorites.some((f) => f.id === this.selectedId)) {
         this.selectedId = null;
@@ -311,6 +359,7 @@ export class FavoritesController {
     this.dragId = null;
     this.dropIndex = null;
     this.notice = null;
+    this.editDraft = null;
   }
 }
 
@@ -327,6 +376,11 @@ export interface FavoritesViewContext {
 
 export interface FavoritesView {
   labels: Record<string, string>;
+  /** Caption line per favorite id; null = no line. */
+  captions: Record<string, string | null>;
+  /** The values without own name/caption (placeholders in the edit dialog). */
+  autoLabels: Record<string, string>;
+  autoCaptions: Record<string, string | null>;
   changed: Record<string, boolean>;
   missingSnapshot: Record<string, boolean>;
 }
@@ -359,10 +413,16 @@ export function profileModel(
 }
 
 export function favoritesView(favorites: Favorite[], ctx: FavoritesViewContext): FavoritesView {
-  const view: FavoritesView = { labels: {}, changed: {}, missingSnapshot: {} };
+  const view: FavoritesView = {
+    labels: {}, captions: {}, autoLabels: {}, autoCaptions: {}, changed: {}, missingSnapshot: {},
+  };
   for (const fav of favorites) {
     const live = liveFor(fav, ctx.dk, ctx.recipes, ctx.contract);
     view.labels[fav.id] = favoriteLabel(fav, live, ctx.profileNames, ctx.directKeyLabel, ctx.contract);
+    view.captions[fav.id] = favoriteCaption(fav, ctx.profileNames);
+    const plain = { ...fav, name: undefined, caption: undefined };
+    view.autoLabels[fav.id] = favoriteLabel(plain, live, ctx.profileNames, ctx.directKeyLabel, ctx.contract);
+    view.autoCaptions[fav.id] = favoriteCaption(plain, ctx.profileNames);
     view.changed[fav.id] = isChangedAtMachine(fav, live);
     view.missingSnapshot[fav.id] = fav.snapshot === null;
   }

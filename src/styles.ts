@@ -635,6 +635,70 @@ export const cardStyles = css`
   }
   .fav-grid[data-sorting] .dk-card:not(.fav-card) { opacity: .4; cursor: default; }
 
+  /* -- Favorites: caption line, pencil, name dialog -- */
+  .fav-card .fav-label {
+    flex-direction: column;
+    gap: 1px;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .fav-caption, .fav-name {
+    display: block;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fav-caption { font-size: .8em; opacity: .7; }
+  .fav-edit-btn {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 3;
+    width: max(36px, calc(var(--mbc-scale, 1) * 36px));
+    height: max(36px, calc(var(--mbc-scale, 1) * 36px));
+    padding: 5px 7px 0 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    border: none;
+    background: transparent;
+    color: var(--mbc-text);
+    cursor: pointer;
+    appearance: none;
+  }
+  .fav-edit-btn:focus-visible { outline: 2px solid var(--mbc-text); outline-offset: -4px; border-radius: var(--mbc-radius); }
+  .fav-edit-body { display: flex; flex-direction: column; gap: 12px; }
+  .fav-field { display: flex; flex-direction: column; gap: 4px; }
+  .fav-field-label { font-size: .75em; color: var(--mbc-text2); }
+  .fav-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--mbc-border);
+    background: var(--mbc-surface);
+    color: var(--mbc-text);
+    font: inherit;
+    font-size: .85em;
+  }
+  .fav-input:disabled { opacity: .4; }
+  .fav-input:focus-visible { outline: 2px solid var(--mbc-text); outline-offset: -1px; }
+  .fav-hide-btn {
+    align-self: flex-start;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--mbc-border);
+    background: transparent;
+    color: var(--mbc-text2);
+    font: inherit;
+    font-size: .75em;
+    cursor: pointer;
+  }
+  .fav-hide-btn[data-active] { color: var(--mbc-text); background: var(--mbc-surface); }
+
   /* -- Brew button -- */
   .brew-btn {
     display: flex;

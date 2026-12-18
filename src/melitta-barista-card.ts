@@ -35,6 +35,7 @@ import {
 import { renderDirectKey } from "./sections/directkey";
 import { renderRecipes, renderProfileTabs } from "./sections/recipes";
 import { renderFavorites, renderFavoriteIcon } from "./sections/favorites";
+import { renderFavoriteEditDialog } from "./sections/favorite-edit-dialog";
 import { FavoritesController, favoritesView, profileModel } from "./favorites-controller";
 import { recipeSourceForName, supportsFavorites, type DirectKeyCategory } from "./favorites";
 import { renderReadings, visibleReadings } from "./sections/retained";
@@ -1057,7 +1058,18 @@ export class MelittaBaristaCard extends LitElement {
         ? directKeyRecipeLabel(category, live as unknown as DirectKeyRecipe, contractMode)
         : directKeyCategoryLabel(category, contractMode),
     });
-    return html`${notice}${renderFavorites(fav.sectionProps(view, {
+    const draft = fav.editDraft;
+    const dialog = draft ? renderFavoriteEditDialog({
+      draft,
+      namePlaceholder: view.autoLabels[draft.id] ?? "",
+      captionPlaceholder: view.autoCaptions[draft.id] ?? "",
+      onName: (name) => fav.setDraft({ name }),
+      onCaption: (caption) => fav.setDraft({ caption }),
+      onToggleHidden: () => fav.setDraft({ hidden: !fav.editDraft?.hidden }),
+      onSave: () => fav.saveEdit(),
+      onCancel: () => fav.closeEdit(),
+    }) : nothing;
+    return html`${notice}${dialog}${renderFavorites(fav.sectionProps(view, {
       twoCups: this._twoCups,
       withHeading: !tab,
       onToggleTwoCups: () => { this._twoCups = !this._twoCups; },

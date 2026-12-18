@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { nothing, type TemplateResult } from "lit";
-import { dropIndexAt, moveFavorite, renderFavorites, type FavoritesSectionProps } from "../src/sections/favorites";
+import { dropIndexAt, moveFavorite, renderFavorites, renderFavoriteEditButton, type FavoritesSectionProps } from "../src/sections/favorites";
 import { FavoritesController } from "../src/favorites-controller";
 import type { Favorite, FavoritesPayload } from "../src/favorites";
 
@@ -71,11 +71,11 @@ const fav = (id: string): Favorite =>
 
 function props(over: Partial<FavoritesSectionProps> = {}): FavoritesSectionProps {
   return {
-    favorites: [fav("a"), fav("b"), fav("c")], labels: {}, changed: {}, missingSnapshot: {},
+    favorites: [fav("a"), fav("b"), fav("c")], labels: {}, captions: {}, changed: {}, missingSnapshot: {},
     selectedId: null, twoCups: false, sorting: true, withHeading: false,
     dragId: null, dropIndex: null,
     onTileClick: vi.fn(), onToggleTwoCups: vi.fn(), onAcceptChange: vi.fn(),
-    onToggleSorting: vi.fn(), onReorder: vi.fn(), onDragStart: vi.fn(), onDragOver: vi.fn(), onDragEnd: vi.fn(),
+    onToggleSorting: vi.fn(), onEdit: vi.fn(), editLabel: (d: string) => `Edit ${d}`, onReorder: vi.fn(), onDragStart: vi.fn(), onDragOver: vi.fn(), onDragEnd: vi.fn(),
     renderIcon: () => nothing as unknown as TemplateResult, ...over,
   };
 }
@@ -93,7 +93,8 @@ describe("sort mode rendering", () => {
   it("a tap in sort mode neither brews, selects nor accepts a change", () => {
     const p = props({ changed: { a: true }, missingSnapshot: { b: true } });
     const clicks = handlers(renderFavorites(p), "click");
-    clicks[0](); clicks[1](); clicks[2]();
+    const e = { stopPropagation: vi.fn() };
+    clicks[0](e); clicks[2](e); clicks[4](e);
     expect(p.onTileClick).not.toHaveBeenCalled();
     expect(p.onAcceptChange).not.toHaveBeenCalled();
   });
@@ -101,9 +102,10 @@ describe("sort mode rendering", () => {
   it("the 2x tile is inert in sort mode and carries no drag handlers", () => {
     const p = props();
     const clicks = handlers(renderFavorites(p), "click");
-    clicks[3]();
+    clicks[clicks.length - 2]();
     expect(p.onToggleTwoCups).not.toHaveBeenCalled();
-    expect(handlers(renderFavorites(p), "pointerdown")).toHaveLength(3);
+    // Three tiles and three pencils (which only stop propagation); the 2x tile has none.
+    expect(handlers(renderFavorites(p), "pointerdown")).toHaveLength(6);
   });
 
   it("outside sort mode there are no drag handlers and taps work", () => {
@@ -121,8 +123,8 @@ describe("sort mode rendering", () => {
     const clicks = handlers(tpl, "click");
     clicks[clicks.length - 1]();
     expect(p.onToggleSorting).toHaveBeenCalledOnce();
-    expect(markup(tpl)).toContain("Sort favorites");
-    expect(markup(renderFavorites(props()))).toContain("Drag tiles to reorder");
+    expect(markup(tpl)).toContain("Edit favorites");
+    expect(markup(renderFavorites(props()))).toContain("Drag to reorder, pencil to rename");
     expect(boolAttrs(renderFavorites(props()), "data-sorting")).toEqual([true]);
   });
 
@@ -283,10 +285,102 @@ describe("FavoritesController in sort mode", () => {
   it("passes drag state and handlers to the section", async () => {
     const { c } = await setup();
     c.toggleSorting(); c.dragStart("a"); c.dragOver(1);
-    const p = c.sectionProps({ labels: {}, changed: {}, missingSnapshot: {} },
+    const p = c.sectionProps({ labels: {}, captions: {}, autoLabels: {}, autoCaptions: {}, changed: {}, missingSnapshot: {} },
       { twoCups: false, withHeading: false, onToggleTwoCups: vi.fn(), renderIcon: vi.fn() });
     expect([p.dragId, p.dropIndex, p.sorting]).toEqual(["a", 1, true]);
     p.onDragEnd();
     expect(c.dragId).toBeNull();
+  });
+});
+
+describe("edit mode pencils", () => {
+  it("every favorite tile except 2x gets a pencil; a tap opens the dialog and nothing else", () => {
+    const p = props();
+    const tpl = renderFavorites(p);
+    expect(markup(tpl).match(/fav-edit-btn/g)).toHaveLength(3);
+    const clicks = handlers(tpl, "click");
+    const e = { stopPropagation: vi.fn() };
+    clicks[1](e); clicks[3](e);
+    expect(p.onEdit).toHaveBeenNthCalledWith(1, "a");
+    expect(p.onEdit).toHaveBeenNthCalledWith(2, "b");
+    expect(p.onTileClick).not.toHaveBeenCalled();
+    expect(p.onToggleTwoCups).not.toHaveBeenCalled();
+  });
+  it("the pencil stops pointer events so it never starts a drag", () => {
+    const tpl = renderFavoriteEditButton({ label: "Edit", onEdit: vi.fn() });
+    for (const name of ["pointerdown", "pointerup"]) {
+      const e = { stopPropagation: vi.fn() };
+      handlers(tpl, name)[0](e);
+      expect(e.stopPropagation, name).toHaveBeenCalled();
+    }
+  });
+  it("without edit mode there is no pencil", () => {
+    expect(markup(renderFavorites(props({ sorting: false })))).not.toContain("fav-edit-btn");
+  });
+  it("shows the caption line before the name, none when null", () => {
+    const html = markup(renderFavorites(props({
+      sorting: false, labels: { a: "Espresso", b: "Latte" }, captions: { a: "Henrike", b: null },
+    })));
+    expect(html.indexOf("Henrike")).toBeGreaterThan(-1);
+    expect(html.indexOf("Henrike")).toBeLessThan(html.indexOf("Espresso"));
+    expect(html.match(/fav-caption/g)).toHaveLength(1);
+  });
+});
+
+describe("FavoritesController edit dialog", () => {
+  const withNames = (): FavoritesPayload => ({
+    favorites: [{ ...fav("a"), name: "Eigen", caption: "" }, fav("b")], revision: "r", max: 8,
+  });
+  async function setup() {
+    const callWS = vi.fn().mockResolvedValue({});
+    const subscribeMessage = vi.fn().mockResolvedValue(vi.fn());
+    const c = new FavoritesController(vi.fn());
+    c.connect({ callWS, connection: { subscribeMessage }, locale: { language: "en" } } as never, "e1", true);
+    await flush();
+    subscribeMessage.mock.calls[0][0](withNames());
+    const labelCalls = () => callWS.mock.calls.map((x) => x[0]).filter((m) => String(m.type).endsWith("/label"));
+    return { c, callWS, labelCalls };
+  }
+
+  it("opens with the stored values; a hidden caption shows as hidden", async () => {
+    const { c } = await setup();
+    c.openEdit("a");
+    expect(c.editDraft).toEqual({ id: "a", name: "Eigen", caption: "", hidden: true });
+    c.openEdit("b");
+    expect(c.editDraft).toEqual({ id: "b", name: "", caption: "", hidden: false });
+  });
+  it("save maps empty to null and hidden to the empty string", async () => {
+    const { c, labelCalls } = await setup();
+    c.openEdit("b");
+    c.setDraft({ name: "  ", caption: "Patric" });
+    c.saveEdit(); await flush();
+    expect(labelCalls()).toEqual([{ type: "melitta_barista/favorites/label", entry_id: "e1", favorite_id: "b", name: null, caption: "Patric" }]);
+    expect(c.editDraft).toBeNull();
+    c.openEdit("a");
+    c.saveEdit(); await flush();
+    expect(labelCalls()[1]).toMatchObject({ favorite_id: "a", name: "Eigen", caption: "" });
+    c.openEdit("b");
+    c.saveEdit(); await flush();
+    expect(labelCalls()[2]).toMatchObject({ name: null, caption: null });
+  });
+  it("cancel calls nothing", async () => {
+    const { c, callWS } = await setup();
+    callWS.mockClear();
+    c.openEdit("b"); c.closeEdit();
+    expect(c.editDraft).toBeNull();
+    expect(callWS).not.toHaveBeenCalled();
+  });
+  it("an error shows the notice", async () => {
+    const { c, callWS } = await setup();
+    callWS.mockRejectedValueOnce({ code: "invalid_label" });
+    c.openEdit("b"); c.setDraft({ name: "x" });
+    c.saveEdit(); await flush();
+    expect(c.notice).toContain("40");
+  });
+  it("leaving edit mode or losing the favorite closes the dialog", async () => {
+    const { c } = await setup();
+    c.toggleSorting(); c.openEdit("b");
+    c.toggleSorting();
+    expect(c.editDraft).toBeNull();
   });
 });

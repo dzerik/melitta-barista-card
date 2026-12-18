@@ -1,7 +1,8 @@
+import { favoritesView } from "../src/favorites-controller";
 import { describe, it, expect, vi } from "vitest";
 import {
   supportsFavorites, sourceKey, findFavorite, recipeSourceForName,
-  isChangedAtMachine, favoriteLabel, MAX_FAVORITES, type Favorite,
+  isChangedAtMachine, favoriteLabel, favoriteCaption, MAX_FAVORITES, type Favorite,
 } from "../src/favorites";
 import { subscribeFavorites } from "../src/api";
 import type { UiContract } from "../src/contract";
@@ -157,4 +158,51 @@ describe("isChangedAtMachine with real data shapes", () => {
     expect(isChangedAtMachine(espresso, live({ c2_process: "milk", c2_shots: 1 }))).toBe(true));
   it("favoriteLabel uses configured_recipe name", () =>
     expect(favoriteLabel(fav(), live({ configured_recipe: { type: 0, name: "Live Name", name_key: "k" } }), {}, (c) => c)).toBe("Live Name"));
+});
+
+describe("custom name and caption", () => {
+  const names = { 2: "Anna" };
+  const loc = (c: string) => `L:${c}`;
+  const dk = (extra: Partial<Favorite> = {}): Favorite =>
+    ({ id: "x", source: { kind: "directkey", profile: 2, category: "espresso" }, snapshot: { name: "Snap", recipe_type: 0, c1: {}, c2: {} }, ...extra });
+  const rec = (extra: Partial<Favorite> = {}): Favorite =>
+    ({ id: "r", source: { kind: "recipe", recipe_type: 13 }, snapshot: null, ...extra });
+
+  it("an own name beats everything, even the tile label", () => {
+    const live = { configured_recipe: { type: 0, name: "Espresso" } };
+    expect(favoriteLabel(dk({ name: "Mein Kaffee" }), live, names, loc)).toBe("Mein Kaffee");
+    expect(favoriteLabel(dk({ name: "Mein Kaffee" }), { name: "Live" }, names, loc)).toBe("Mein Kaffee");
+    expect(favoriteLabel(rec({ name: "Eigen" }), undefined, names, loc, contractTs)).toBe("Eigen");
+  });
+  it("an empty own name is ignored", () =>
+    expect(favoriteLabel(dk({ name: "" }), undefined, names, loc)).toBe("Snap"));
+
+  it("favoriteCaption: empty caption hides the line", () =>
+    expect(favoriteCaption(dk({ caption: "" }), names)).toBeNull());
+  it("favoriteCaption: an own caption wins", () =>
+    expect(favoriteCaption(dk({ caption: "Henrike" }), names)).toBe("Henrike"));
+  it("favoriteCaption: a DirectKey favorite falls back to the current profile name", () => {
+    expect(favoriteCaption(dk(), names)).toBe("Anna");
+    expect(favoriteCaption(dk(), {})).toBeNull();
+  });
+  it("favoriteCaption: a recipe favorite has no automatic line", () => {
+    expect(favoriteCaption(rec(), names)).toBeNull();
+    expect(favoriteCaption(rec({ caption: "Gast" }), names)).toBe("Gast");
+  });
+});
+
+describe("favoritesView captions", () => {
+  it("returns captions and the automatic values next to the final ones", () => {
+    const a: Favorite = { id: "a", source: { kind: "directkey", profile: 1, category: "espresso" },
+      snapshot: { name: "Snap", recipe_type: 0, c1: {}, c2: {} } };
+    const b: Favorite = { ...a, id: "b", name: "Mein", caption: "" };
+    const c: Favorite = { ...a, id: "c", caption: "Henrike" };
+    const v = favoritesView([a, b, c], {
+      contract: null, dk: null, profileNames: { 1: "Anna" }, directKeyLabel: (x) => x,
+    });
+    expect(v.captions).toEqual({ a: "Anna", b: null, c: "Henrike" });
+    expect(v.labels).toEqual({ a: "Snap", b: "Mein", c: "Snap" });
+    expect(v.autoLabels.b).toBe("Snap");
+    expect(v.autoCaptions.b).toBe("Anna");
+  });
 });
