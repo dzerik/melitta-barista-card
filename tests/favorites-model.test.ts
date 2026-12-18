@@ -54,6 +54,12 @@ const cur = (portion = 165, type = 1): Record<string, unknown> => ({
 describe("isChangedAtMachine", () => {
   it("detects portion change", () => expect(isChangedAtMachine(fav(), cur(155))).toBe(true));
   it("detects recipe_type change", () => expect(isChangedAtMachine(fav(), cur(165, 2))).toBe(true));
+  const two = (c2Portion: number) => fav({ snapshot: { ...fav().snapshot!, c2: { process: "milk", portion_ml: 100 } } });
+  const curTwo = (portion: number) => ({ ...cur(), c2_process: "milk", c2_portion_ml: portion });
+  it("detects change only in c2", () => expect(isChangedAtMachine(two(100), curTwo(80))).toBe(true));
+  it("false when c1 and c2 equal", () => expect(isChangedAtMachine(two(100), curTwo(100))).toBe(false));
+  it("empty snapshot c2 vs present current c2 counts as changed", () =>
+    expect(isChangedAtMachine(fav(), curTwo(100))).toBe(true));
   it("false when equal", () => expect(isChangedAtMachine(fav(), cur())).toBe(false));
   it("false without snapshot or current", () => {
     expect(isChangedAtMachine(fav({ snapshot: null }), cur(155))).toBe(false);

@@ -66,7 +66,9 @@ export function isChangedAtMachine(
   const snap = fav.snapshot;
   if (!snap || !current) return false;
   if (snap.recipe_type !== current.recipe_type) return true;
-  return COMPARED.some((k) => snap.c1[k] !== current[`c1_${k}`]);
+  // c2 may be null/empty in the snapshot: then only absent current c2_* values match.
+  const c2 = snap.c2 ?? {};
+  return COMPARED.some((k) => snap.c1[k] !== current[`c1_${k}`] || c2[k] !== current[`c2_${k}`]);
 }
 
 export function favoriteLabel(
