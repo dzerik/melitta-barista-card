@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Start a due Easy Clean straight from its care notice: tap once to arm it, tap again within five seconds to start.
+
 ## [2.17.0-beta.1] — 2026-12-16 (beta)
 
 - Add an editor option to hide machine controls while offline and keep the enabled read-only sections visible.

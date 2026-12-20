@@ -177,6 +177,23 @@ export const cardStyles = css`
     font-weight: 500;
   }
   .action-alert ha-icon { --mdc-icon-size: calc(var(--mbc-scale, 1) * 18px); flex-shrink: 0; }
+  button.action-alert {
+    width: calc(100% - 24px);
+    box-sizing: border-box;
+    font: inherit;
+    font-size: 0.82em;
+    font-weight: 500;
+    text-align: left;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+  }
+  button.action-alert:focus-visible { outline: 2px solid var(--mbc-error); outline-offset: 2px; }
+  .action-alert[data-armed] {
+    background: color-mix(in srgb, var(--mbc-error) 22%, transparent);
+    border-color: var(--mbc-error);
+  }
+  .action-alert-hint { margin-left: auto; font-weight: 600; text-align: right; }
 
   /* -- Brewing view -- */
   .brewing-view {

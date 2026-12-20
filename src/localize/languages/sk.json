@@ -197,5 +197,9 @@
     "cup_style": "Vzhľad šálok",
     "cup_style_classic": "Klasický",
     "cup_style_glass": "3D sklo"
+  },
+  "care": {
+    "tap_to_start": "Tap to start",
+    "tap_again": "Tap again to start"
   }
 }
