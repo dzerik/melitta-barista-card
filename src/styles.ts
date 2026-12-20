@@ -558,7 +558,7 @@ export const cardStyles = css`
     cursor: pointer;
     appearance: none;
   }
-  .fav-star[data-active] { color: var(--mbc-star, #f5b301); }
+  .fav-star[data-active] { color: var(--mbc-star, color-mix(in srgb, #f5b301 60%, var(--mbc-text))); }
   .fav-star:disabled { opacity: .35; cursor: default; }
   .fav-star:focus-visible { outline: 2px solid var(--mbc-text); outline-offset: -4px; border-radius: var(--mbc-radius); }
   .fav-hint {
@@ -567,7 +567,7 @@ export const cardStyles = css`
     text-align: center;
     line-height: 1.25;
   }
-  .fav-card[data-changed] { border-color: var(--mbc-star, #f5b301); }
+  .fav-card[data-changed] { border-color: var(--mbc-star, color-mix(in srgb, #f5b301 60%, var(--mbc-text))); }
   /* The changed hint sits over the bottom of its tile as a separate button;
      the tile reserves the room so the label stays visible. */
   .fav-changed-wrap > .fav-card { padding-bottom: 36px; }
@@ -650,7 +650,7 @@ export const cardStyles = css`
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .fav-caption { font-weight: 400; opacity: .7; }
+  .fav-caption { font-weight: 400; }
   .fav-edit-btn {
     position: absolute;
     top: 0;
