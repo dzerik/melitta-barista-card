@@ -650,7 +650,7 @@ export const cardStyles = css`
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .fav-caption { font-size: .8em; opacity: .7; }
+  .fav-caption { font-weight: 400; opacity: .7; }
   .fav-edit-btn {
     position: absolute;
     top: 0;
