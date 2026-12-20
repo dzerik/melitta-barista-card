@@ -127,6 +127,7 @@ export class MelittaBaristaCard extends LitElement {
   // Maintenance
   @state() private _confirmKey: string | null = null;
   @state() private _busyKey: string | null = null;
+  private _careArm = new CareArm(() => this.requestUpdate());
 
   // Long press
   private _dkLongPressTimer: ReturnType<typeof setTimeout> | null = null;
@@ -707,8 +708,6 @@ export class MelittaBaristaCard extends LitElement {
       setTimeout(() => { this._busyKey = null; }, MAINT_BUSY_RESET_MS);
     });
   }
-
-  private _careArm = new CareArm(() => this.requestUpdate());
 
   private _careContext(): CareTargetContext {
     const prefix = this._getPrefix();
