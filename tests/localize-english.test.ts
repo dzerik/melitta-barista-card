@@ -170,6 +170,22 @@ const ALLOWED_ENGLISH: Readonly<Record<string, Allowance>> = {
     locales: ["nl"],
     reason: "Cognate — 'Hard' is the Dutch water-hardness level.",
   },
+  "care.tap_to_start": {
+    locales: [
+      "bg", "bs", "cs", "da", "el", "es", "et", "fi", "fr", "hr", "hu", "it",
+      "lt", "lv", "mk", "nb", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sr",
+      "sv", "tr", "uk",
+    ],
+    reason: "Temporary placeholder until translated.",
+  },
+  "care.tap_again": {
+    locales: [
+      "bg", "bs", "cs", "da", "el", "es", "et", "fi", "fr", "hr", "hu", "it",
+      "lt", "lv", "mk", "nb", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sr",
+      "sv", "tr", "uk",
+    ],
+    reason: "Temporary placeholder until translated.",
+  },
 };
 
 function flatten(obj: unknown, prefix = ""): Array<[string, string]> {

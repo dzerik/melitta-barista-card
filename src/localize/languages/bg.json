@@ -197,5 +197,9 @@
     "cup_style": "Вид на чашите",
     "cup_style_classic": "Класически",
     "cup_style_glass": "3D стъкло"
+  },
+  "care": {
+    "tap_to_start": "Tap to start",
+    "tap_again": "Tap again to start"
   }
 }

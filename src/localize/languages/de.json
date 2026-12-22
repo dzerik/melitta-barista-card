@@ -197,5 +197,9 @@
     "cup_style": "Darstellung der Tassen",
     "cup_style_classic": "Klassisch",
     "cup_style_glass": "3D-Glas"
+  },
+  "care": {
+    "tap_to_start": "Zum Starten tippen",
+    "tap_again": "Zum Starten nochmal tippen"
   }
 }
