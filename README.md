@@ -20,7 +20,7 @@ A custom Lovelace card for the [Melitta Barista Smart](https://github.com/dzerik
 - **Recipe grid** -- dynamic recipe icons show ingredient layers, fill level, foam and crema in distinct espresso cups, regular cups and tall glasses; DirectKey tiles show configured drink names and quantities
 - **Freestyle builder** -- custom drink with two components, intensity, aroma, temperature, shots, milk or froth and portion size, with a live glass preview and total volume
 - **AI Sommelier** -- bean hopper overview, favorite recipes with one-tap brew, and a "Surprise me" recipe generator (requires the integration's Sommelier feature)
-- **Favorites** -- a leading Favorites tab with your cross-profile favorite drinks: star any recipe or DirectKey tile, tap once to select and again to brew, and reorder the tiles by drag and drop in sort mode (requires an integration that reports `supports_favorites`)
+- **Favorites** -- a leading Favorites tab with your cross-profile favorite drinks: star any recipe or DirectKey tile, tap once to select and again to brew, and in edit mode reorder the tiles by drag and drop or give them a custom name and caption (requires an integration that reports `supports_favorites`)
 - **Cup statistics** -- total counter and per-recipe stats dashboard
 - **Maintenance** -- easy clean, intensive clean, descaling, evaporating, water filter management
 - **Machine settings** -- toggles and sliders for energy saving, auto bean select, rinsing, water hardness, auto-off, brew temperature
@@ -143,7 +143,11 @@ Values outside `0.8`–`2` are clamped.
 
 ### Favorites
 
-With an integration that reports the capability `supports_favorites`, every recipe and DirectKey tile shows a star. Starred drinks appear in the **Favorites** tab at the start of the profile bar and work across profiles. The first tap on a favorite selects it, the second brews it (the `2x` tile brews two cups). Use the sort icon below the tiles to switch to sort mode: drag a tile onto another tile with mouse or touch to move it. Nothing is brewed while sorting, and the `2x` tile stays in place. Set `show_favorites: false` to hide the tab and the stars.
+With an integration that reports the capability `supports_favorites`, every recipe and DirectKey tile shows a star. Starred drinks appear in the **Favorites** tab at the start of the profile bar and work across profiles; a machine holds up to eight favorites. The first tap on a favorite selects it, the second brews it (the `2x` tile brews two cups). Set `show_favorites: false` to hide the tab and the stars.
+
+Each favorite shows its drink name and, above it, a caption line. By default the caption is the profile name of a DirectKey favorite; recipe favorites have none. Use the edit button below the tiles to switch to edit mode. There you can drag a tile onto another tile with mouse or touch to move it, and tap the pencil on a tile to open a dialog with a custom **Name** and **Caption** (up to 40 characters each). An empty field falls back to the automatic text, which the dialog shows as a placeholder, and **Hide caption** removes the caption line. Nothing is brewed in edit mode, and the `2x` tile stays in place. Tap the button again to leave edit mode.
+
+When a favorite's recipe was changed at the machine since it was starred, a hint appears next to the tile; tap it to save the current state as the favorite. The tile itself still brews. A favorite whose recipe could not be read when it was added shows **Save current state** instead, and its tile saves the state rather than brewing until that is done. If a favorites action fails (for example the list is full, the machine is off or the favorite was removed on another device), a localized message appears above the tiles.
 
 If you have multiple Melitta machines, use the visual editor dropdown to select the desired device, or set `entity_prefix` manually.
 

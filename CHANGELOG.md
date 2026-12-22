@@ -2,7 +2,9 @@
 
 ## [Unreleased]
 
-- Reorder favorites by drag and drop. A sort icon below the Favorites tiles switches to sort mode, where tiles can be moved with mouse or touch and nothing is brewed. Requires an integration that reports `supports_favorites`; set `show_favorites: false` to hide favorites.
+- Add favorites. Every recipe and DirectKey tile shows a star that adds the drink to a list of up to eight favorites per machine, shown in a **Favorites** tab at the start of the profile bar and shared across profiles. The first tap on a favorite selects it, the second brews it, and the `2x` tile brews two cups. Requires an integration that reports `supports_favorites`; set `show_favorites: false` to hide the tab and the stars.
+- Edit favorites. The button below the Favorites tiles switches to edit mode, where tiles can be reordered by drag and drop with mouse or touch and nothing is brewed. The pencil on a tile opens a dialog for a custom name and a caption line above the name (by default the profile name of a DirectKey favorite). An empty field falls back to the automatic text, and the caption can be hidden.
+- Show a hint on a favorite whose recipe was changed at the machine; tapping it saves the current state, while the tile itself stays brewable. Failed favorites actions show a localized message above the tiles.
 
 ## [2.17.0] — 2026-12-27
 
