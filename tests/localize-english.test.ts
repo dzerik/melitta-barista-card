@@ -170,6 +170,10 @@ const ALLOWED_ENGLISH: Readonly<Record<string, Allowance>> = {
     locales: ["nl"],
     reason: "Cognate — 'Hard' is the Dutch water-hardness level.",
   },
+  "favorites.field_name": {
+    locales: ["de"],
+    reason: "Identical word in German.",
+  },
 };
 
 function flatten(obj: unknown, prefix = ""): Array<[string, string]> {
