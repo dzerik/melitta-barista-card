@@ -50,6 +50,8 @@ export interface StatusTokens {
   info_messages: string[];
   is_brewing: boolean;
   awaiting_confirmation: boolean;
+  /** Home Assistant answers the current prompt itself (absent on older integrations). */
+  auto_confirming?: boolean;
 }
 
 /** One stacked liquid layer of a drink icon, bottom→top (spec §3.6). */
@@ -451,6 +453,7 @@ export function readStatusTokens(
     info_messages: Array.isArray(raw) ? raw.filter((m): m is string => typeof m === "string") : [],
     is_brewing: stateEntityAttrs.is_brewing === true,
     awaiting_confirmation: stateEntityAttrs.awaiting_confirmation === true,
+    ...(stateEntityAttrs.auto_confirming === true ? { auto_confirming: true } : {}),
   };
 }
 

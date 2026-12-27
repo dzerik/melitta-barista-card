@@ -237,5 +237,9 @@
   "care": {
     "tap_to_start": "Dodirnite za pokretanje",
     "tap_again": "Dodirnite ponovo za pokretanje"
+  },
+  "cleaning_view": {
+    "running": "U toku…",
+    "auto_confirming": "Automatski se potvrđuje…"
   }
 }

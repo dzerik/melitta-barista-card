@@ -237,5 +237,9 @@
   "care": {
     "tap_to_start": "Klepnutím spustíte",
     "tap_again": "Spusťte dalším klepnutím"
+  },
+  "cleaning_view": {
+    "running": "Probíhá…",
+    "auto_confirming": "Potvrzuje se automaticky…"
   }
 }

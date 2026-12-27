@@ -29,6 +29,7 @@ export interface StatusTokens {
   manipulation_token: string | null;
   is_brewing: boolean;
   awaiting_confirmation: boolean;
+  auto_confirming?: boolean;
 }
 
 /** Token-mode input for computeMachineStatus: tokens + bridge connectivity. */
@@ -59,6 +60,11 @@ export const PROCESS_TOKEN_I18N: Record<string, string> = {
   FILTER_REMOVE: "state.filter_remove",
   EVAPORATING: "state.evaporating",
 };
+
+/** Processes shown in the large cleaning view. */
+const CLEANING_PROCESSES: ReadonlySet<string> = new Set([
+  "CLEANING", "EASY_CLEAN", "INTENSIVE_CLEAN", "DESCALING", "EVAPORATING",
+]);
 
 /** SubProcess token → card i18n key. */
 export const ACTIVITY_TOKEN_I18N: Record<string, string> = {
@@ -128,6 +134,10 @@ export interface MachineStatus {
   isBrewing: boolean;
   isReady: boolean;
   isBusy: boolean;
+  /** A cleaning program runs. Token mode only; false on older integrations. */
+  isCleaning: boolean;
+  /** The current prompt is answered by Home Assistant; `actionRequired` is null then. */
+  autoConfirming: boolean;
   actionRequired: string | null;
   /** 0-100, or null when the machine reports no usable progress. */
   progress: number | null;
@@ -153,6 +163,7 @@ export function computeMachineStatus(
   if (t) {
     const proc = t.process_token;
     const manip = t.manipulation_token;
+    const autoConfirming = t.auto_confirming === true;
     return {
       state: processTokenLabel(proc),
       activity: activityTokenLabel(t.sub_process_token),
@@ -162,8 +173,10 @@ export function computeMachineStatus(
       isBrewing: t.is_brewing,
       isReady: proc === "READY" && manip === "NONE",
       isBusy: proc === "BUSY",
+      isCleaning: proc != null && CLEANING_PROCESSES.has(proc),
+      autoConfirming,
       actionRequired:
-        manip != null && manip !== "NONE" ? actionTokenLabel(manip) : null,
+        manip != null && manip !== "NONE" && !autoConfirming ? actionTokenLabel(manip) : null,
       progress: parseProgress(read("progress")),
       // Unknown/null token → neutral busy-like color (§5.3.2).
       stateColor: (proc != null && STATE_COLORS[proc]) || STATE_COLORS.BUSY,
@@ -183,6 +196,8 @@ export function computeMachineStatus(
     isBrewing: state === "Brewing",
     isReady: state === "Ready",
     isBusy: state === "Busy",
+    isCleaning: false,
+    autoConfirming: false,
     actionRequired: isRealState(actionRaw) ? actionRaw : null,
     progress: parseProgress(read("progress")),
     stateColor: STATE_COLORS[state.toLowerCase()] || "var(--primary-text-color)",

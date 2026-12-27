@@ -285,6 +285,36 @@ export const cardStyles = css`
   .brewing-cancel:hover { background: color-mix(in srgb, var(--mbc-error) 18%, transparent); }
   .brewing-cancel:active { transform: scale(0.9); }
 
+  /* -- Cleaning view (shares the brewing view layout) -- */
+  .cleaning-view .brewing-icon-wrap {
+    width: calc(var(--mbc-scale, 1) * 64px);
+    height: calc(var(--mbc-scale, 1) * 64px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--info-color, #2196f3);
+    --mdc-icon-size: calc(var(--mbc-scale, 1) * 40px);
+  }
+  .cleaning-view[data-waiting] .brewing-icon-wrap { animation: none; }
+  .cleaning-view .brewing-progress { background: color-mix(in srgb, var(--info-color, #2196f3) 18%, transparent); }
+  .cleaning-view .brewing-progress-fill { background: var(--info-color, #2196f3); }
+  .cleaning-view .brewing-percent { color: var(--mbc-text2); }
+  .cleaning-progress-run {
+    width: 35%;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--info-color, #2196f3);
+    animation: cleaning-run 1.8s ease-in-out infinite;
+  }
+  @keyframes cleaning-run {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(290%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cleaning-view, .cleaning-view .brewing-icon-wrap { animation: none; }
+    .cleaning-progress-run { width: 100%; opacity: 0.5; animation: none; }
+  }
+
   /* -- Profile tab bar -- */
   .profile-tabs {
     display: flex;

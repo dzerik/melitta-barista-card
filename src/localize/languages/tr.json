@@ -237,5 +237,9 @@
   "care": {
     "tap_to_start": "Başlatmak için dokunun",
     "tap_again": "Başlatmak için tekrar dokunun"
+  },
+  "cleaning_view": {
+    "running": "Çalışıyor…",
+    "auto_confirming": "Otomatik olarak onaylanıyor…"
   }
 }

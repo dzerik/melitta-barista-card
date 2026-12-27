@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Show a running cleaning program as prominently as a brew, with a moving bar. A percentage appears only when the machine reports one.
+- Do not ask for a confirmation that Home Assistant already gives. Needs an integration that reports `auto_confirming`; older versions show the prompt as before.
+
 ## [2.19.0] — 2026-12-28
 
 - Show Melitta and Nivona drink statistics in the same grid with classic or glass cups. Keep the actual total separate from overlapping operation counters and expose all readings and timestamps in Details.

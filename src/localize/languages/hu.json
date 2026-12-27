@@ -237,5 +237,9 @@
   "care": {
     "tap_to_start": "Koppintson az indításhoz",
     "tap_again": "Koppintson újra az indításhoz"
+  },
+  "cleaning_view": {
+    "running": "Folyamatban…",
+    "auto_confirming": "Automatikus megerősítés…"
   }
 }

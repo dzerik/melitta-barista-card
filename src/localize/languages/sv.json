@@ -237,5 +237,9 @@
   "care": {
     "tap_to_start": "Tryck för att starta",
     "tap_again": "Tryck igen för att starta"
+  },
+  "cleaning_view": {
+    "running": "Pågår…",
+    "auto_confirming": "Bekräftas automatiskt…"
   }
 }

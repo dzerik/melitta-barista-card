@@ -237,5 +237,9 @@
   "care": {
     "tap_to_start": "Tocca per avviare",
     "tap_again": "Tocca di nuovo per avviare"
+  },
+  "cleaning_view": {
+    "running": "In corso…",
+    "auto_confirming": "Conferma automatica…"
   }
 }
