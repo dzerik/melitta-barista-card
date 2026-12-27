@@ -142,7 +142,7 @@
       "other": "Drugo"
     },
     "actions": {
-      "easy_clean": { "label": "Hitro čiščenje", "desc": "Hitro izpiranje kuhalne enote" },
+      "easy_clean": { "label": "Hitro čiščenje", "desc": "Hitro izpiranje mlečnega sistema" },
       "intensive_clean": { "label": "Intenzivno čiščenje", "desc": "Globinsko čiščenje s tableto" },
       "descaling": { "label": "Razapnjevanje", "desc": "Odstranjevanje vodnega kamna" },
       "evaporating": { "label": "Izhlapevanje", "desc": "Izpihovanje parnega sistema" },
@@ -197,5 +197,9 @@
     "cup_style": "Videz skodelic",
     "cup_style_classic": "Klasičen",
     "cup_style_glass": "3D steklo"
+  },
+  "care": {
+    "tap_to_start": "Tapnite za zagon",
+    "tap_again": "Znova tapnite za zagon"
   }
 }

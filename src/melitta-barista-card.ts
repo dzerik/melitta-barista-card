@@ -1,5 +1,5 @@
 import { LitElement, html, nothing, PropertyValues, CSSResultGroup } from "lit";
-import { customElement, property, state } from "lit/decorators.js";
+import { customElement, eventOptions, property, state } from "lit/decorators.js";
 import type { HomeAssistant } from "custom-card-helpers";
 import {
   CARD_VERSION,
@@ -36,6 +36,8 @@ import { renderDirectKey } from "./sections/directkey";
 import { renderRecipes, renderProfileTabs } from "./sections/recipes";
 import { renderReadings, visibleReadings } from "./sections/retained";
 import { careNotices } from "./care-notices";
+import { CareArm, careTarget, pressCareAction, type CareTargetContext } from "./care-start";
+import { renderCareAlerts } from "./sections/care-alerts";
 import { renderStats } from "./sections/stats";
 import { renderMaintenance } from "./sections/maintenance";
 import { renderSettings } from "./sections/settings";
@@ -125,6 +127,7 @@ export class MelittaBaristaCard extends LitElement {
   // Maintenance
   @state() private _confirmKey: string | null = null;
   @state() private _busyKey: string | null = null;
+  private _careArm = new CareArm(() => this.requestUpdate());
 
   // Long press
   private _dkLongPressTimer: ReturnType<typeof setTimeout> | null = null;
@@ -183,6 +186,7 @@ export class MelittaBaristaCard extends LitElement {
   public disconnectedCallback(): void {
     super.disconnectedCallback();
     this._cancelDkLongPress();
+    this._careArm.disarm();
   }
 
   public static getConfigElement(): HTMLElement {
@@ -203,6 +207,7 @@ export class MelittaBaristaCard extends LitElement {
   /** Apply card configuration and discard edits belonging to the previous target. */
   public setConfig(config: MelittaCardConfig): void {
     this._cancelDkLongPress();
+    this._careArm.disarm();
     this._closeEditDialog();
     this._config = {
       ...config,
@@ -323,7 +328,13 @@ export class MelittaBaristaCard extends LitElement {
       this._cancelDkLongPress();
       if (this._editDk) this._closeEditDialog();
       this._confirmKey = null;
+      this._careArm.disarm();
     } else {
+      const pending = this._careArm.armed;
+      if (pending) {
+        const ctx = this._careContext();
+        if (!this._careArm.matches(pending, ctx.scope) || !careTarget(pending, ctx)) this._careArm.disarm();
+      }
       const model = this._dkModel();
       const slots = (model.profiles ?? []).flatMap(slot => [
         slot.active_entity_suffix ? this._entity("switch", slot.active_entity_suffix) : undefined,
@@ -451,9 +462,14 @@ export class MelittaBaristaCard extends LitElement {
     ]);
     const registry = (this.hass as HomeAssistant & SettingsRegistry).entities ?? {};
     const device = registry[`sensor.${prefix}_connection`]?.device_id;
+    const entryId = this._entity("sensor", "connection")?.attributes.entry_id;
     const deviceIds = device ? Object.keys(registry).filter(id => registry[id].device_id === device) : [];
     return [
       ...deviceIds,
+      // Some care readings carry only the entry ID and have no device registry record.
+      ...Object.values(this.hass.states).filter(({attributes: a}) =>
+        entryId && (a.reading_section === "care" || a.care_action_due) && a.reading_entry_id === entryId
+      ).map(e => e.entity_id),
       ...["state", "activity", "progress", "action_required", "connection", "total_cups"]
         .map((s) => `sensor.${prefix}_${s}`),
       `event.${prefix}_machine_event`,
@@ -662,12 +678,17 @@ export class MelittaBaristaCard extends LitElement {
    * always carries the `button.<prefix>_<entity_suffix>` entity_id anchor).
    */
   private _pressCatalogAction(entry: ActionEntry): void {
+    this._careArm.disarm();
     if (needsConfirm(entry) && this._confirmKey !== entry.action) {
       this._confirmKey = entry.action;
       return;
     }
+    this._runCatalogAction(entry);
+  }
+
+  private _runCatalogAction(entry: ActionEntry): void {
     const prefix = this._getPrefix();
-    if (!prefix) return;
+    if (!prefix || this._busyKey !== null || !this._hasMaintenanceButton(entry.invocation.entity_suffix, entry.action)) return;
     this._confirmKey = null;
     this._busyKey = entry.action;
     const plan = planActionInvocation(entry, prefix);
@@ -680,17 +701,71 @@ export class MelittaBaristaCard extends LitElement {
   }
 
   private _pressMaintenanceButton(action: MaintenanceAction): void {
+    this._careArm.disarm();
     if (action.confirm && this._confirmKey !== action.key) {
       this._confirmKey = action.key;
       return;
     }
+    this._runMaintenanceAction(action);
+  }
+
+  private _runMaintenanceAction(action: MaintenanceAction): void {
     const prefix = this._getPrefix();
-    if (!prefix) return;
+    if (!prefix || this._busyKey !== null || !this._hasMaintenanceButton(action.suffix, action.key)) return;
     this._confirmKey = null;
     this._busyKey = action.key;
     api.pressButton(this.hass, prefix, action.suffix).finally(() => {
       setTimeout(() => { this._busyKey = null; }, MAINT_BUSY_RESET_MS);
     });
+  }
+
+  private _careContext(due?: ReadonlySet<string>): CareTargetContext {
+    // Read HA directly. Another state update can arrive before Lit renders it.
+    const connection = this._entity("sensor", "connection");
+    const state = this._entity("sensor", "state");
+    const entry = connection?.attributes.entry_id;
+    const bridge = readBridgeAttrs(connection?.attributes);
+    const tokens = bridge ? readStatusTokens(state?.attributes, bridge) : null;
+    const device = (this.hass as SettingsRegistry).entities?.[connection?.entity_id ?? ""]?.device_id;
+    const online = this.hass.connected !== false && !!state && !!connection &&
+      !["Disconnected", "unavailable", "unknown"].includes(connection.state) &&
+      !["unknown", "unavailable"].includes(state.state) &&
+      (!state.attributes.maintenance_entry_id || state.attributes.maintenance_entry_id === entry);
+    const status = computeMachineStatus((s) => this._state(s), bridge ? { tokens, connected: bridge.connected } : undefined);
+    return {
+      scope: JSON.stringify([this.hass.user?.id, this._getPrefix(), entry, device, bridge?.contract_fingerprint]),
+      due: due ?? careNotices(this.hass, entry, tokens?.info_messages ?? []).actions,
+      catalog: resolveActionCatalog(this._contract),
+      requiresCtx: bridge ? { statusTokens: tokens, connected: bridge.connected } : null,
+      st: { isConnected: online && status.isConnected, isReady: status.isReady },
+      hasEntity: suffix => this._hasMaintenanceButton(suffix, suffix),
+      busyKey: this._busyKey,
+    };
+  }
+
+  private _hasMaintenanceButton(suffix: string, action: string): boolean {
+    const button = this._entity("button", suffix);
+    const connection = this._entity("sensor", "connection");
+    if (!connection || !button || button.state === "unavailable") return false;
+    const registry = (this.hass as SettingsRegistry).entities;
+    const device = registry?.[connection.entity_id]?.device_id;
+    const target = registry?.[button.entity_id]?.device_id;
+    const { maintenance_entry_id: owner, maintenance_action: key } = button.attributes;
+    return (!device || !target || device === target) &&
+      (owner === undefined || owner === connection.attributes.entry_id) &&
+      (key === undefined || key === action);
+  }
+
+  @eventOptions({ capture: true })
+  private _captureCareClick(event: Event): void {
+    if (!event.composedPath().some(node => node instanceof Element && node.matches("button.action-alert"))) {
+      this._careArm.disarm();
+    }
+  }
+
+  private _pressCareAction(action: string): void {
+    pressCareAction(this._careArm, action, this._careContext(), t =>
+      t.kind === "catalog" ? this._runCatalogAction(t.entry) : this._runMaintenanceAction(t.action));
   }
 
   // -- DK long press / click --
@@ -817,12 +892,16 @@ export class MelittaBaristaCard extends LitElement {
     const showMenu = offline || st.isReady;
     const notices = careNotices(this.hass, this._entity("sensor", "connection")?.attributes.entry_id, this._tokens?.info_messages ?? []);
 
-    return html`<ha-card style=${this._scaleStyle()} ?data-offline=${offline}>
+    return html`<ha-card style=${this._scaleStyle()} ?data-offline=${offline} @click=${this._captureCareClick}>
       ${showHeader ? renderHeader(cardName, !offline && st.isConnected, brandBadge) : nothing}
 
       ${offline ? renderOfflineBody() : this._config.show_status && !brewing ? renderStatus(st) : nothing}
       ${(this._config.show_status || this._config.show_maintenance) && !offline && st.isConnected
-        ? notices.labels.map(label => html`<div class="action-alert" role="status"><ha-icon icon="mdi:alert-circle-outline"></ha-icon>${label}</div>`)
+        ? renderCareAlerts(notices.items, {
+            armed: this._careArm.armed,
+            canStart: a => careTarget(a, this._careContext(notices.actions)) !== null,
+            onPress: a => this._pressCareAction(a),
+          })
         : nothing}
 
       ${offline ? renderReadings(this.hass, section("identity")) : nothing}
@@ -1055,7 +1134,7 @@ export class MelittaBaristaCard extends LitElement {
     const catalog = resolveActionCatalog(this._contract);
     return renderMaintenance({
       st, due,
-      hasEntity: (suffix) => !!this.hass.states[`button.${prefix}_${suffix}`],
+      hasEntity: (suffix, action) => this._hasMaintenanceButton(suffix, action),
       confirmKey: this._confirmKey,
       busyKey: this._busyKey,
       onPress: (action) => this._pressMaintenanceButton(action),

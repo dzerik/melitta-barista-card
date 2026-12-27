@@ -142,7 +142,7 @@
       "other": "Otros"
     },
     "actions": {
-      "easy_clean": { "label": "Limpieza rápida", "desc": "Enjuague rápido de la unidad de infusión" },
+      "easy_clean": { "label": "Limpieza rápida", "desc": "Enjuague rápido del sistema de leche" },
       "intensive_clean": { "label": "Limpieza intensiva", "desc": "Limpieza profunda con pastilla" },
       "descaling": { "label": "Descalcificación", "desc": "Eliminar los depósitos de cal" },
       "evaporating": { "label": "Evaporación", "desc": "Purgar el sistema de vapor" },
@@ -197,5 +197,9 @@
     "cup_style": "Aspecto de las tazas",
     "cup_style_classic": "Clásico",
     "cup_style_glass": "Cristal 3D"
+  },
+  "care": {
+    "tap_to_start": "Toca para iniciar",
+    "tap_again": "Vuelve a tocar para iniciar"
   }
 }

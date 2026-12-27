@@ -142,7 +142,7 @@
       "other": "Ostatné"
     },
     "actions": {
-      "easy_clean": { "label": "Rýchle čistenie", "desc": "Rýchle prepláchnutie sparovacej jednotky" },
+      "easy_clean": { "label": "Rýchle čistenie", "desc": "Rýchle prepláchnutie mliečneho systému" },
       "intensive_clean": { "label": "Intenzívne čistenie", "desc": "Hĺbkové čistenie s tabletou" },
       "descaling": { "label": "Odvápnenie", "desc": "Odstránenie vodného kameňa" },
       "evaporating": { "label": "Odparovanie", "desc": "Prefúknutie parného systému" },
@@ -197,5 +197,9 @@
     "cup_style": "Vzhľad šálok",
     "cup_style_classic": "Klasický",
     "cup_style_glass": "3D sklo"
+  },
+  "care": {
+    "tap_to_start": "Ťuknutím spustíte",
+    "tap_again": "Spustite opätovným ťuknutím"
   }
 }

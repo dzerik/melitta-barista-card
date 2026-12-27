@@ -142,7 +142,7 @@
       "other": "Ostalo"
     },
     "actions": {
-      "easy_clean": { "label": "Brzo čišćenje", "desc": "Brzo ispiranje jedinice za kuhanje" },
+      "easy_clean": { "label": "Brzo čišćenje", "desc": "Brzo ispiranje sustava za mlijeko" },
       "intensive_clean": { "label": "Intenzivno čišćenje", "desc": "Dubinsko čišćenje s tabletom" },
       "descaling": { "label": "Uklanjanje kamenca", "desc": "Uklanjanje naslaga kamenca" },
       "evaporating": { "label": "Isparavanje", "desc": "Pročišćavanje parnog sustava" },
@@ -197,5 +197,9 @@
     "cup_style": "Izgled šalica",
     "cup_style_classic": "Klasični",
     "cup_style_glass": "3D staklo"
+  },
+  "care": {
+    "tap_to_start": "Dodirnite za pokretanje",
+    "tap_again": "Ponovno dodirnite za pokretanje"
   }
 }

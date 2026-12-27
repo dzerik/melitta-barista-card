@@ -441,7 +441,7 @@ describe("display resolution", () => {
   });
 
   it("actionDescription prefers server string → bundle → null", () => {
-    expect(actionDescription("easy_clean")).toBe("Quick rinse of the brew unit");
+    expect(actionDescription("easy_clean")).toBe("Quick rinse of the milk system");
     expect(actionDescription("factory_reset_settings")).toBeNull();
     setServerStrings({ "actions.easy_clean.description": "Milchsystem spülen" });
     expect(actionDescription("easy_clean")).toBe("Milchsystem spülen");

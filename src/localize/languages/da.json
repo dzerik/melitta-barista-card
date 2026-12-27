@@ -142,7 +142,7 @@
       "other": "Andet"
     },
     "actions": {
-      "easy_clean": { "label": "Hurtig rengøring", "desc": "Hurtig skylning af bryggeenheden" },
+      "easy_clean": { "label": "Hurtig rengøring", "desc": "Hurtig skylning af mælkesystemet" },
       "intensive_clean": { "label": "Intensiv rengøring", "desc": "Grundig rengøring med tablet" },
       "descaling": { "label": "Afkalkning", "desc": "Fjern kalkaflejringer" },
       "evaporating": { "label": "Fordampning", "desc": "Tøm dampsystemet" },
@@ -197,5 +197,9 @@
     "cup_style": "Koppernes udseende",
     "cup_style_classic": "Klassisk",
     "cup_style_glass": "3D-glas"
+  },
+  "care": {
+    "tap_to_start": "Tryk for at starte",
+    "tap_again": "Tryk igen for at starte"
   }
 }

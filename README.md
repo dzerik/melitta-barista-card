@@ -55,6 +55,10 @@ Cleaning, descaling, evaporating, water filter management, and power off.
 
 ![Maintenance](images/maintenance.png)
 
+When the machine requests **Easy Clean**, the status area can start the milk system rinse. Prepare the hose and container as indicated on the machine. Tap the reminder once, then tap it again within five seconds to send the request. Tapping elsewhere on the card cancels confirmation. Other reminders are informational.
+
+Follow the prompts on the machine. It may still require two physical confirmations. The card does not enable automatic confirmation. That is a separate integration setting in version 0.99.0 and later.
+
 ### Settings
 
 Machine configuration: toggles (energy saving, auto bean, rinsing) and sliders (water hardness, auto-off, brew temperature).

@@ -142,7 +142,7 @@
       "other": "Inne"
     },
     "actions": {
-      "easy_clean": { "label": "Szybkie czyszczenie", "desc": "Szybkie płukanie bloku parzącego" },
+      "easy_clean": { "label": "Szybkie czyszczenie", "desc": "Szybkie płukanie układu mlecznego" },
       "intensive_clean": { "label": "Intensywne czyszczenie", "desc": "Głębokie czyszczenie z tabletką" },
       "descaling": { "label": "Odkamienianie", "desc": "Usuwanie osadów kamienia" },
       "evaporating": { "label": "Odparowywanie", "desc": "Przedmuchanie układu pary" },
@@ -197,5 +197,9 @@
     "cup_style": "Wygląd filiżanek",
     "cup_style_classic": "Klasyczny",
     "cup_style_glass": "Szkło 3D"
+  },
+  "care": {
+    "tap_to_start": "Dotknij, aby rozpocząć",
+    "tap_again": "Dotknij ponownie, aby rozpocząć"
   }
 }

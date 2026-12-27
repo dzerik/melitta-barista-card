@@ -144,7 +144,7 @@
     "actions": {
       "easy_clean": {
         "label": "Easy Clean",
-        "desc": "Quick rinse of the brew unit"
+        "desc": "Quick rinse of the milk system"
       },
       "intensive_clean": {
         "label": "Intensive Clean",
@@ -248,5 +248,9 @@
     "cup_style": "Cup appearance",
     "cup_style_classic": "Classic",
     "cup_style_glass": "Dimensional glass"
+  },
+  "care": {
+    "tap_to_start": "Tap to start",
+    "tap_again": "Tap again to start"
   }
 }

@@ -142,7 +142,7 @@
       "other": "Muut"
     },
     "actions": {
-      "easy_clean": { "label": "Pikapuhdistus", "desc": "Keittoyksikön pikahuuhtelu" },
+      "easy_clean": { "label": "Pikapuhdistus", "desc": "Maitojärjestelmän pikahuuhtelu" },
       "intensive_clean": { "label": "Tehopuhdistus", "desc": "Perusteellinen puhdistus tabletilla" },
       "descaling": { "label": "Kalkinpoisto", "desc": "Poista kalkkikertymät" },
       "evaporating": { "label": "Höyrystys", "desc": "Tyhjennä höyryjärjestelmä" },
@@ -197,5 +197,9 @@
     "cup_style": "Kuppien ulkoasu",
     "cup_style_classic": "Klassinen",
     "cup_style_glass": "3D-lasi"
+  },
+  "care": {
+    "tap_to_start": "Käynnistä napauttamalla",
+    "tap_again": "Käynnistä napauttamalla uudelleen"
   }
 }

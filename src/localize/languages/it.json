@@ -142,7 +142,7 @@
       "other": "Altro"
     },
     "actions": {
-      "easy_clean": { "label": "Pulizia rapida", "desc": "Risciacquo rapido del gruppo erogatore" },
+      "easy_clean": { "label": "Pulizia rapida", "desc": "Risciacquo rapido del circuito del latte" },
       "intensive_clean": { "label": "Pulizia intensiva", "desc": "Pulizia profonda con pastiglia" },
       "descaling": { "label": "Decalcificazione", "desc": "Rimuove i depositi di calcare" },
       "evaporating": { "label": "Evaporazione", "desc": "Svuota il sistema del vapore" },
@@ -197,5 +197,9 @@
     "cup_style": "Aspetto delle tazze",
     "cup_style_classic": "Classico",
     "cup_style_glass": "Vetro 3D"
+  },
+  "care": {
+    "tap_to_start": "Tocca per avviare",
+    "tap_again": "Tocca di nuovo per avviare"
   }
 }

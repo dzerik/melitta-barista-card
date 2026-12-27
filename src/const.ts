@@ -7,6 +7,8 @@ export const SERVICE_DOMAIN = "melitta_barista";
 
 export const LONG_PRESS_MS = 500;
 export const MAINT_BUSY_RESET_MS = 2000;
+/** How long a care notice stays armed after its first tap. */
+export const CARE_ARM_RESET_MS = 5000;
 export const SOM_FAVORITES_LIMIT = 3;
 
 export const STATS_EXCLUDED_ATTRS = [

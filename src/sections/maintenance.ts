@@ -29,7 +29,7 @@ import type { MaintenanceAction } from "../types";
 export interface MaintenanceSectionProps {
   st: MachineStatus;
   due?: ReadonlySet<string>;
-  hasEntity: (suffix: string) => boolean;
+  hasEntity: (suffix: string, action: string) => boolean;
   confirmKey: string | null;
   busyKey: string | null;
   onPress: (action: MaintenanceAction) => void;
@@ -73,13 +73,13 @@ function renderCatalogGroups(
     const cards = group.entries.map((entry) => {
       // Both invocation kinds anchor on a button entity (§6.2.1); hide the
       // card when the entity is missing, exactly like the legacy path.
-      if (!props.hasEntity(entry.invocation.entity_suffix)) return nothing;
+      if (!props.hasEntity(entry.invocation.entity_suffix, entry.action)) return nothing;
       const isConfirming = props.confirmKey === entry.action;
       const isBusy = props.busyKey === entry.action;
       const satisfied = props.requiresCtx
         ? evalRequires(entry.requires, props.requiresCtx)
         : props.st.isConnected && props.st.isReady;
-      const disabled = !satisfied || isBusy;
+      const disabled = !satisfied || props.busyKey !== null;
       const destructive = isDestructive(entry);
       const desc = actionDescription(entry.action);
       return html`
@@ -113,10 +113,10 @@ function renderCatalogGroups(
 function renderLegacyGroups(props: MaintenanceSectionProps): unknown[] {
   const renderGroup = (title: string, actions: MaintenanceAction[]) => {
     const cards = actions.map(action => {
-      if (!props.hasEntity(action.suffix)) return nothing;
+      if (!props.hasEntity(action.suffix, action.key)) return nothing;
       const isConfirming = props.confirmKey === action.key;
       const isBusy = props.busyKey === action.key;
-      const disabled = !props.st.isConnected || !props.st.isReady || isBusy;
+      const disabled = !props.st.isConnected || !props.st.isReady || props.busyKey !== null;
       return html`
         <div class="maint-card" ?data-due=${props.due?.has(action.key)} ?data-confirming=${isConfirming}>
           <ha-icon class="maint-icon" icon="${props.due?.has(action.key) ? "mdi:alert-circle-outline" : action.icon}"></ha-icon>

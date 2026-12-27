@@ -142,7 +142,7 @@
       "other": "Sonstiges"
     },
     "actions": {
-      "easy_clean": { "label": "Einfache Reinigung", "desc": "Schnellspülung der Brüheinheit" },
+      "easy_clean": { "label": "Einfache Reinigung", "desc": "Schnellspülung des Milchsystems" },
       "intensive_clean": { "label": "Intensivreinigung", "desc": "Gründliche Reinigung mit Tab" },
       "descaling": { "label": "Entkalkung", "desc": "Kalkablagerungen entfernen" },
       "evaporating": { "label": "Ausdampfen", "desc": "Dampfsystem entleeren" },
@@ -197,5 +197,9 @@
     "cup_style": "Darstellung der Tassen",
     "cup_style_classic": "Klassisch",
     "cup_style_glass": "3D-Glas"
+  },
+  "care": {
+    "tap_to_start": "Zum Starten tippen",
+    "tap_again": "Zum Starten nochmal tippen"
   }
 }

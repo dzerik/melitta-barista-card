@@ -142,7 +142,7 @@
       "other": "Egyéb"
     },
     "actions": {
-      "easy_clean": { "label": "Gyorstisztítás", "desc": "A főzőegység gyors átöblítése" },
+      "easy_clean": { "label": "Gyorstisztítás", "desc": "A tejrendszer gyors öblítése" },
       "intensive_clean": { "label": "Intenzív tisztítás", "desc": "Alapos tisztítás tablettával" },
       "descaling": { "label": "Vízkőmentesítés", "desc": "Vízkőlerakódás eltávolítása" },
       "evaporating": { "label": "Párologtatás", "desc": "A gőzrendszer kiürítése" },
@@ -197,5 +197,9 @@
     "cup_style": "Csészék megjelenése",
     "cup_style_classic": "Klasszikus",
     "cup_style_glass": "3D üveg"
+  },
+  "care": {
+    "tap_to_start": "Koppintson az indításhoz",
+    "tap_again": "Koppintson újra az indításhoz"
   }
 }

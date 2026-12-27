@@ -142,7 +142,7 @@
       "other": "Annet"
     },
     "actions": {
-      "easy_clean": { "label": "Hurtigrengjøring", "desc": "Rask skylling av bryggeenheten" },
+      "easy_clean": { "label": "Hurtigrengjøring", "desc": "Hurtigskylling av melkesystemet" },
       "intensive_clean": { "label": "Intensiv rengjøring", "desc": "Grundig rengjøring med tablett" },
       "descaling": { "label": "Avkalking", "desc": "Fjern kalkavleiringer" },
       "evaporating": { "label": "Fordamping", "desc": "Tøm dampsystemet" },
@@ -197,5 +197,9 @@
     "cup_style": "Koppenes utseende",
     "cup_style_classic": "Klassisk",
     "cup_style_glass": "3D-glass"
+  },
+  "care": {
+    "tap_to_start": "Trykk for å starte",
+    "tap_again": "Trykk igjen for å starte"
   }
 }
