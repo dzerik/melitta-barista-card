@@ -74,7 +74,7 @@ function props(over: Partial<FavoritesSectionProps> = {}): FavoritesSectionProps
     favorites: [fav("a"), fav("b"), fav("c")], labels: {}, captions: {}, changed: {}, missingSnapshot: {},
     selectedId: null, twoCups: false, sorting: true, withHeading: false,
     dragId: null, dropIndex: null,
-    onTileClick: vi.fn(), onToggleTwoCups: vi.fn(), onAcceptChange: vi.fn(),
+    onTileClick: vi.fn(), onToggleTwoCups: vi.fn(), onAcceptChange: vi.fn(), onRemove: vi.fn(),
     onToggleSorting: vi.fn(), onEdit: vi.fn(), editLabel: (d: string) => `Edit ${d}`, onReorder: vi.fn(), onDragStart: vi.fn(), onDragOver: vi.fn(), onDragEnd: vi.fn(),
     renderIcon: () => nothing as unknown as TemplateResult, ...over,
   };
@@ -345,20 +345,20 @@ describe("FavoritesController edit dialog", () => {
   it("opens with the stored values; a hidden caption shows as hidden", async () => {
     const { c } = await setup();
     c.openEdit("a");
-    expect(c.editDraft).toEqual({ id: "a", name: "Eigen", caption: "", hidden: true });
+    expect(c.editDraft).toEqual({ id: "a", name: "Eigen", caption: "", hidden: true, revision: "r" });
     c.openEdit("b");
-    expect(c.editDraft).toEqual({ id: "b", name: "", caption: "", hidden: false });
+    expect(c.editDraft).toEqual({ id: "b", name: "", caption: "", hidden: false, revision: "r" });
   });
   it("save maps empty to null and hidden to the empty string", async () => {
     const { c, labelCalls } = await setup();
     c.openEdit("b");
     c.setDraft({ name: "  ", caption: "Patric" });
     c.saveEdit(); await flush();
-    expect(labelCalls()).toEqual([{ type: "melitta_barista/favorites/label", entry_id: "e1", favorite_id: "b", name: null, caption: "Patric" }]);
+    expect(labelCalls()).toEqual([{ type: "melitta_barista/favorites/label", entry_id: "e1", favorite_id: "b", name: null, caption: "Patric", revision: "r" }]);
     expect(c.editDraft).toBeNull();
     c.openEdit("a");
     c.saveEdit(); await flush();
-    expect(labelCalls()[1]).toMatchObject({ favorite_id: "a", name: "Eigen", caption: "" });
+    expect(labelCalls()[1]).toMatchObject({ favorite_id: "a", name: "Eigen", caption: "", revision: "r" });
     c.openEdit("b");
     c.saveEdit(); await flush();
     expect(labelCalls()[2]).toMatchObject({ name: null, caption: null });

@@ -103,6 +103,7 @@
     "field_caption": "Zusatzzeile",
     "hide_caption": "Zusatzzeile ausblenden",
     "show_caption": "Zusatzzeile einblenden",
+    "unavailable_hint": "Nicht mehr verfügbar – tippen zum Entfernen",
     "error": {
       "brew_failed": "Der Favorit konnte nicht gebrüht werden.",
       "favorites_full": "Die Favoritenliste ist voll.",
@@ -114,7 +115,9 @@
       "no_device": "Die Kaffeemaschine ist gerade nicht erreichbar.",
       "unknown_command": "Home Assistant startet noch oder die Integration ist nicht aktuell. Bitte gleich noch einmal versuchen.",
       "generic": "Favoriten: {message}",
-      "invalid_label": "Der Text ist zu lang (max. 40 Zeichen)."
+      "invalid_label": "Der Text ist zu lang (max. 40 Zeichen).",
+      "source_unavailable": "Dieses Getränk gibt es auf dieser Maschine nicht mehr.",
+      "unauthorized": "Dir fehlt die Berechtigung dafür an dieser Maschine."
     }
   },
   "freestyle": {

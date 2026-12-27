@@ -5,7 +5,7 @@ import { DK_LABELS } from "../const";
 import { renderDrinkIcon } from "../drink-icon";
 import type { CupStyle } from "../glass-model";
 import { computeIconGeometry, type IconSpec } from "../icons";
-import type { Favorite } from "../favorites";
+import { isUnavailable, type Favorite } from "../favorites";
 import { localize } from "../localize/localize";
 
 export interface FavoritesTabProps {
@@ -35,6 +35,8 @@ export interface FavoritesSectionProps {
   onTileClick: (id: string) => void;
   onToggleTwoCups: () => void;
   onAcceptChange: (id: string) => void;
+  /** Hint of an unavailable favorite: its recipe tile and star are gone. */
+  onRemove: (id: string) => void;
   onToggleSorting: () => void;
   /** Pencil in edit mode: open the name/caption dialog. */
   onEdit: (id: string) => void;
@@ -146,8 +148,9 @@ export function renderFavorites(props: FavoritesSectionProps): TemplateResult | 
       ${props.favorites.map((fav, index) => {
         const id = fav.id;
         const isSelected = props.selectedId === id;
-        const needsSnapshot = props.missingSnapshot[id] === true;
-        const isChanged = props.changed[id] === true;
+        const unavailable = isUnavailable(fav);
+        const needsSnapshot = !unavailable && props.missingSnapshot[id] === true;
+        const isChanged = !unavailable && props.changed[id] === true;
         const label = props.labels[id] ?? id;
         const caption = props.captions?.[id] ?? null;
         const drag = props.sorting ? dragHandlers(props, id, index) : null;
@@ -155,6 +158,8 @@ export function renderFavorites(props: FavoritesSectionProps): TemplateResult | 
           <button type="button" class="dk-card fav-card"
             ?data-selected=${isSelected}
             ?data-changed=${isChanged}
+            ?data-unavailable=${unavailable}
+            aria-disabled=${unavailable && !props.sorting ? "true" : nothing}
             ?data-dragging=${props.dragId === id}
             ?data-drop-target=${props.dragId !== null && props.dragId !== id && props.dropIndex === index}
             @pointerdown=${drag ? drag.down : nothing}
@@ -162,7 +167,7 @@ export function renderFavorites(props: FavoritesSectionProps): TemplateResult | 
             @pointerup=${drag ? drag.up : nothing}
             @pointercancel=${drag ? drag.cancel : nothing}
             @click=${() => {
-              if (props.sorting) return;
+              if (props.sorting || unavailable) return;
               if (needsSnapshot) props.onAcceptChange(id);
               else props.onTileClick(id);
             }}>
@@ -183,18 +188,23 @@ export function renderFavorites(props: FavoritesSectionProps): TemplateResult | 
         const pencil = props.sorting
           ? renderFavoriteEditButton({ label: props.editLabel(label), onEdit: () => props.onEdit(id) })
           : nothing;
-        const showHint = !needsSnapshot && isChanged;
+        const showHint = unavailable || (!needsSnapshot && isChanged);
         if (!showHint && !props.sorting) return tile;
         // The changed hint and the pencil are their own buttons beside the
-        // tile (no button in a button): the hint applies the change, the
-        // pencil opens the dialog, the tile itself still brews or drags.
+        // tile (no button in a button): the hint applies the change (or
+        // removes a favorite whose source is gone), the pencil opens the
+        // dialog, the tile itself still brews or drags.
         return html`
           <div class="fav-tile-wrap ${showHint ? "fav-changed-wrap" : ""}">
             ${tile}
             ${pencil}
             ${showHint ? html`<button type="button" class="fav-hint fav-hint-btn"
-              @click=${() => { if (!props.sorting) props.onAcceptChange(id); }}>
-              ${localize("favorites.changed_hint")}
+              @click=${() => {
+                if (props.sorting) return;
+                if (unavailable) props.onRemove(id);
+                else props.onAcceptChange(id);
+              }}>
+              ${unavailable ? localize("favorites.unavailable_hint") : localize("favorites.changed_hint")}
             </button>` : nothing}
           </div>
         `;

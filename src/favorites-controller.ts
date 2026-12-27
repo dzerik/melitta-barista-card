@@ -9,6 +9,7 @@ import {
   favoriteLabel,
   findFavorite,
   isChangedAtMachine,
+  isUnavailable,
   type Favorite,
   type FavoriteSource,
   type FavoritesPayload,
@@ -22,6 +23,8 @@ import { localize, localizeOptional } from "./localize/localize";
 const NOTICE_MS = 6000;
 /** Waits between failed subscribe attempts; the last one repeats. */
 const RETRY_MS = [2000, 5000, 15000, 30000, 60000];
+/** Subscribe errors that waiting does not fix. */
+const FINAL_ERRORS: unknown[] = ["unsupported", "unauthorized"];
 
 export interface EditDraft {
   id: string;
@@ -29,6 +32,8 @@ export interface EditDraft {
   caption: string;
   /** The caption line is switched off (stored as ""). */
   hidden: boolean;
+  /** List revision the draft is based on; see `_onPayload`. */
+  revision: string;
 }
 
 export class FavoritesController {
@@ -76,7 +81,7 @@ export class FavoritesController {
   /**
    * One subscribe attempt. A failure (e.g. HA still starting) retries with
    * backoff while entry and enabled stay the same; until then the tab and
-   * stars stay hidden. `unsupported` is final.
+   * stars stay hidden. `FINAL_ERRORS` are not retried.
    */
   private _subscribe(gen: number): void {
     const hass = this._hass;
@@ -93,7 +98,7 @@ export class FavoritesController {
       this._retries = 0;
       this._unsub = unsub;
     }, (err: unknown) => {
-      if (!live() || (err as { code?: unknown } | null)?.code === "unsupported") return;
+      if (!live() || FINAL_ERRORS.includes((err as { code?: unknown } | null)?.code)) return;
       const delay = RETRY_MS[Math.min(this._retries, RETRY_MS.length - 1)];
       this._retries++;
       this._retryTimer = setTimeout(() => {
@@ -151,6 +156,7 @@ export class FavoritesController {
       dropIndex: this.dropIndex,
       onTileClick: (id) => this.tap(id, ui.twoCups),
       onAcceptChange: (id) => this.accept(id),
+      onRemove: (id) => this.remove(id),
       onToggleSorting: () => this.toggleSorting(),
       onEdit: (id) => this.openEdit(id),
       editLabel: (drink) => localize("favorites.edit_tile", { drink }),
@@ -183,12 +189,17 @@ export class FavoritesController {
   /** First tap selects the favorite, the second brews it. */
   tap(id: string, twoCups: boolean): void {
     if (this.sorting) return; // sort mode never brews
+    if (isUnavailable(this.favorites.find((f) => f.id === id))) return;
     if (this.selectedId !== id) { this.select(id); return; }
     this._call((hass, entryId) => api.brewFavorite(hass, entryId, id, twoCups));
   }
 
   accept(id: string): void {
     this._call((hass, entryId) => api.refreshFavoriteSnapshot(hass, entryId, id));
+  }
+
+  remove(id: string): void {
+    this._call((hass, entryId) => api.removeFavorite(hass, entryId, id));
   }
 
   reorder(ids: string[]): void {
@@ -231,11 +242,12 @@ export class FavoritesController {
     if (!fav) return;
     this.editDraft = {
       id, name: fav.name ?? "", caption: fav.caption ?? "", hidden: fav.caption === "",
+      revision: this.payload?.revision ?? "",
     };
     this._requestUpdate();
   }
 
-  setDraft(patch: Partial<Omit<EditDraft, "id">>): void {
+  setDraft(patch: Partial<Omit<EditDraft, "id" | "revision">>): void {
     if (!this.editDraft) return;
     this.editDraft = { ...this.editDraft, ...patch };
     this._requestUpdate();
@@ -254,7 +266,7 @@ export class FavoritesController {
     this.editDraft = null;
     const name = d.name.trim() || null;
     const caption = d.hidden ? "" : d.caption.trim() || null;
-    this._call((hass, entryId) => api.setFavoriteLabel(hass, entryId, d.id, name, caption));
+    this._call((hass, entryId) => api.setFavoriteLabel(hass, entryId, d.id, name, caption, d.revision));
     this._requestUpdate();
   }
 
@@ -294,7 +306,9 @@ export class FavoritesController {
 
   private _describe(err: unknown): string {
     const e = err as { code?: unknown; message?: unknown } | null;
-    const code = typeof e?.code === "string" ? e.code : null;
+    const raw = typeof e?.code === "string" ? e.code : null;
+    // Both mean: someone else changed the list first.
+    const code = raw === "stale_revision" ? "invalid_order" : raw;
     const known = code ? localizeOptional(`favorites.error.${code}`) : undefined;
     if (known) return known;
     const message = typeof e?.message === "string" && e.message ? e.message : String(code ?? "");
@@ -315,6 +329,7 @@ export class FavoritesController {
   }
 
   private _onPayload(p: FavoritesPayload): void {
+    this._followRevision(p);
     this.payload = p;
     // Only the very first list may move the user; later ones (e.g. from
     // another device) never do, even if the first one was empty.
@@ -330,11 +345,27 @@ export class FavoritesController {
     } else {
       if (this.editDraft && !p.favorites.some((f) => f.id === this.editDraft!.id)) this.editDraft = null;
       if (first && !this.tabTouched) this.tabActive = true;
-      if (this.selectedId !== null && !p.favorites.some((f) => f.id === this.selectedId)) {
+      const selected = p.favorites.find((f) => f.id === this.selectedId);
+      if (this.selectedId !== null && (!selected || isUnavailable(selected))) {
         this.selectedId = null;
       }
     }
     this._requestUpdate();
+  }
+
+  /**
+   * An open dialog keeps up with changes elsewhere in the list. If the edited
+   * favorite itself was renamed, the draft keeps its old revision, so saving
+   * is rejected instead of overwriting the other edit.
+   */
+  private _followRevision(p: FavoritesPayload): void {
+    const d = this.editDraft;
+    if (!d || d.revision !== this.payload?.revision) return;
+    const before = this.favorites.find((f) => f.id === d.id);
+    const now = p.favorites.find((f) => f.id === d.id);
+    if (before && now && before.name === now.name && before.caption === now.caption) {
+      this.editDraft = { ...d, revision: p.revision };
+    }
   }
 
   private _teardown(): void {

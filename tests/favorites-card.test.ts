@@ -501,8 +501,35 @@ describe("favorite caption and edit dialog in the card", () => {
     await flush();
     expect(favCalls(t.callWS)).toContainEqual({
       type: "melitta_barista/favorites/label", entry_id: "e1", favorite_id: "f1", name: "Mein", caption: "",
+      revision: "r1",
     });
     expect(t.full()).not.toContain("edit-overlay");
+  });
+
+  const savedRevision = (t: ReturnType<typeof setup>) =>
+    favCalls(t.callWS).find((c) => (c as { type: string }).type.endsWith("/label"));
+
+  it("an open dialog follows changes elsewhere in the list", async () => {
+    const t = setup();
+    await t.deliver(payload([dkFav("f1", 2)]));
+    t.card._fav.openEdit("f1");
+    await t.deliver({ ...payload([dkFav("f2", 1), dkFav("f1", 2)]), revision: "r2" });
+    t.card._fav.setDraft({ name: "Mein" });
+    t.card._fav.saveEdit();
+    await flush();
+    expect(savedRevision(t)).toMatchObject({ name: "Mein", revision: "r2" });
+  });
+
+  it("a rename of the same favorite elsewhere keeps the old revision, even after later changes", async () => {
+    const t = setup();
+    await t.deliver(payload([dkFav("f1", 2)]));
+    t.card._fav.openEdit("f1");
+    const renamed = { ...dkFav("f1", 2), name: "Other" };
+    await t.deliver({ ...payload([renamed]), revision: "r2" });
+    await t.deliver({ ...payload([renamed, dkFav("f2", 1)]), revision: "r3" });
+    t.card._fav.saveEdit();
+    await flush();
+    expect(savedRevision(t)).toMatchObject({ revision: "r1" });
   });
 });
 
@@ -530,5 +557,26 @@ describe("renamed favorites (fix round 1)", () => {
     const html = t.full();
     expect(html).toContain("edit-overlay");
     expect(html.indexOf("edit-overlay")).toBeGreaterThan(html.lastIndexOf("</fieldset>"));
+  });
+});
+
+describe("favorites whose source is gone", () => {
+  it("are never brewed, lose their selection and can be removed", async () => {
+    const t = setup();
+    await t.deliver(payload([dkFav("f1", 2)]));
+    t.card._fav.tap("f1", false);
+    expect(t.card._fav.selectedId).toBe("f1");
+    await t.deliver(payload([{ ...dkFav("f1", 2), available: false }]));
+    expect(t.card._fav.selectedId).toBeNull();
+    t.card._fav.tap("f1", false);
+    t.card._fav.tap("f1", false);
+    await flush();
+    expect(favCalls(t.callWS)).toEqual([]);
+    expect(t.full()).toContain("No longer available");
+    t.card._fav.remove("f1");
+    await flush();
+    expect(favCalls(t.callWS)).toEqual([
+      { type: "melitta_barista/favorites/remove", entry_id: "e1", favorite_id: "f1" },
+    ]);
   });
 });

@@ -24,6 +24,8 @@ export interface Favorite {
   id: string;
   source: FavoriteSource;
   snapshot: FavoriteSnapshot | null;
+  /** `false`: the source does not exist on this machine model; it cannot be brewed. */
+  available?: boolean;
   /** Own drink name; replaces the name from the machine. */
   name?: string;
   /** Own caption line; "" = hidden, absent = automatic. */
@@ -39,6 +41,10 @@ export interface FavoritesPayload {
 /** Absent on integrations older than the favorites feature. */
 export function supportsFavorites(contract: UiContract | null | undefined): boolean {
   return contract?.capabilities?.supports_favorites === true;
+}
+
+export function isUnavailable(fav: Favorite | undefined): boolean {
+  return fav?.available === false;
 }
 
 export function sourceKey(source: FavoriteSource): string {

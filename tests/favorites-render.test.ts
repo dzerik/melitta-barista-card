@@ -100,7 +100,7 @@ describe("renderFavorites", () => {
   const props = (over: Partial<FavoritesSectionProps> = {}): FavoritesSectionProps => ({
     favorites: [fav("a"), fav("b")], labels: { a: "Alpha", b: "Beta" }, changed: {}, missingSnapshot: {},
     selectedId: null, twoCups: false, sorting: false, withHeading: false,
-    onTileClick: vi.fn(), onToggleTwoCups: vi.fn(), onAcceptChange: vi.fn(),
+    onTileClick: vi.fn(), onToggleTwoCups: vi.fn(), onAcceptChange: vi.fn(), onRemove: vi.fn(),
     onToggleSorting: vi.fn(), onReorder: vi.fn(),
     renderIcon: () => nothing as unknown as TemplateResult, ...over,
   });
@@ -160,5 +160,32 @@ describe("renderFavorites", () => {
     const html = markup(renderFavorites(props({ missingSnapshot: { a: true }, changed: { b: true } })));
     expect(html).toContain("Save current state");
     expect(html).toContain("Changed at the machine");
+  });
+
+  it("an unavailable favorite does not brew; its hint removes it, before any other hint", () => {
+    const gone = { ...fav("a"), available: false };
+    const p = props({ favorites: [gone], changed: { a: true }, missingSnapshot: { a: true } });
+    const tpl = renderFavorites(p);
+    const html = markup(tpl);
+    expect(html).toContain("No longer available");
+    expect(html).not.toContain("Changed at the machine");
+    expect(html).not.toContain("Save current state");
+    // Clicks in order: tile, hint, 2x, sort.
+    const clicks = handlers(tpl, "click");
+    clicks[0]();
+    expect(p.onTileClick).not.toHaveBeenCalled();
+    expect(p.onAcceptChange).not.toHaveBeenCalled();
+    clicks[1]();
+    expect(p.onRemove).toHaveBeenCalledWith("a");
+  });
+
+  it("the remove hint is inert in edit mode", () => {
+    const p = props({ favorites: [{ ...fav("a"), available: false }], sorting: true, editLabel: (d) => d });
+    handlers(renderFavorites(p), "click").at(-3)!();
+    expect(p.onRemove).not.toHaveBeenCalled();
+  });
+
+  it("favorites without the flag stay available", () => {
+    expect(markup(renderFavorites(props()))).not.toContain("No longer available");
   });
 });

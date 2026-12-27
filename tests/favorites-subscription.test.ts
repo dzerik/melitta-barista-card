@@ -81,9 +81,9 @@ describe("favorites subscription recovery", () => {
     }
   });
 
-  it("does not retry when the machine does not support favorites", async () => {
+  it.each(["unsupported", "unauthorized"])("does not retry after the final error %s", async (code) => {
     const t = connection();
-    t.subscribeMessage.mockImplementation(() => fail("unsupported"));
+    t.subscribeMessage.mockImplementation(() => fail(code));
     new FavoritesController(() => {}).connect(t.hass, "e1", true);
     await vi.advanceTimersByTimeAsync(600_000);
     expect(t.subscribeMessage).toHaveBeenCalledOnce();

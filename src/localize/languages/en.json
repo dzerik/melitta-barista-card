@@ -103,6 +103,7 @@
     "field_caption": "Caption",
     "hide_caption": "Hide caption",
     "show_caption": "Show caption",
+    "unavailable_hint": "No longer available – tap to remove",
     "error": {
       "brew_failed": "The favorite could not be brewed.",
       "favorites_full": "The favorites list is full.",
@@ -114,7 +115,9 @@
       "no_device": "The coffee machine is not available right now.",
       "unknown_command": "Home Assistant is still starting or the integration is out of date. Please try again shortly.",
       "generic": "Favorites: {message}",
-      "invalid_label": "The text is too long (max. 40 characters)."
+      "invalid_label": "The text is too long (max. 40 characters).",
+      "source_unavailable": "This drink is no longer available on this machine.",
+      "unauthorized": "You don't have permission to do this on this machine."
     }
   },
   "freestyle": {

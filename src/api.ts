@@ -236,9 +236,13 @@ export function brewFavorite(
   return hass.callWS({ type: `${FAV}/brew`, entry_id: entryId, favorite_id: id, two_cups: twoCups });
 }
 
-/** Own drink name and caption; null = automatic, caption "" = hidden. */
+/**
+ * Own drink name and caption; null = automatic, caption "" = hidden. The server
+ * rejects an outdated `revision` (`stale_revision`).
+ */
 export function setFavoriteLabel(
   hass: HomeAssistant, entryId: string, id: string, name: string | null, caption: string | null,
+  revision: string,
 ): Promise<unknown> {
-  return hass.callWS({ type: `${FAV}/label`, entry_id: entryId, favorite_id: id, name, caption });
+  return hass.callWS({ type: `${FAV}/label`, entry_id: entryId, favorite_id: id, name, caption, revision });
 }

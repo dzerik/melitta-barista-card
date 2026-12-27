@@ -568,6 +568,9 @@ export const cardStyles = css`
     line-height: 1.25;
   }
   .fav-card[data-changed] { border-color: var(--mbc-star, color-mix(in srgb, #f5b301 60%, var(--mbc-text))); }
+  /* Dim the content, not the tile: the hint beside it stays readable. */
+  .fav-card[data-unavailable] { cursor: default; }
+  .fav-card[data-unavailable] > * { opacity: .45; }
   /* The changed hint sits over the bottom of its tile as a separate button;
      the tile reserves the room so the label stays visible. */
   .fav-changed-wrap > .fav-card { padding-bottom: 36px; }

@@ -20,7 +20,7 @@ function handlers(value: unknown, event: string): ((...a: unknown[]) => void)[] 
 
 function props(over = {}) {
   return {
-    draft: { id: "a", name: "", caption: "", hidden: false },
+    draft: { id: "a", name: "", caption: "", hidden: false, revision: "r1" },
     namePlaceholder: "Espresso", captionPlaceholder: "Anna", 
     onName: vi.fn(), onCaption: vi.fn(), onToggleHidden: vi.fn(), onSave: vi.fn(), onCancel: vi.fn(),
     ...over,
@@ -59,7 +59,7 @@ describe("favorite edit dialog", () => {
     expect(p.onSave).toHaveBeenCalledOnce();
   });
   it("a hidden caption offers to show it again", () => {
-    const html = markup(renderFavoriteEditDialog(props({ draft: { id: "a", name: "", caption: "", hidden: true } })));
+    const html = markup(renderFavoriteEditDialog(props({ draft: { id: "a", name: "", caption: "", hidden: true, revision: "r1" } })));
     expect(html).toContain("Show caption");
   });
 });
