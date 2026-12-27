@@ -180,7 +180,7 @@ describe("custom name and caption", () => {
   it("favoriteCaption: empty caption hides the line", () =>
     expect(favoriteCaption(dk({ caption: "" }), names)).toBeNull());
   it("favoriteCaption: an own caption wins", () =>
-    expect(favoriteCaption(dk({ caption: "Henrike" }), names)).toBe("Henrike"));
+    expect(favoriteCaption(dk({ caption: "Julia" }), names)).toBe("Julia"));
   it("favoriteCaption: a DirectKey favorite falls back to the current profile name", () => {
     expect(favoriteCaption(dk(), names)).toBe("Anna");
     expect(favoriteCaption(dk(), {})).toBeNull();
@@ -196,11 +196,11 @@ describe("favoritesView captions", () => {
     const a: Favorite = { id: "a", source: { kind: "directkey", profile: 1, category: "espresso" },
       snapshot: { name: "Snap", recipe_type: 0, c1: {}, c2: {} } };
     const b: Favorite = { ...a, id: "b", name: "Mein", caption: "" };
-    const c: Favorite = { ...a, id: "c", caption: "Henrike" };
+    const c: Favorite = { ...a, id: "c", caption: "Julia" };
     const v = favoritesView([a, b, c], {
       contract: null, dk: null, profileNames: { 1: "Anna" }, directKeyLabel: (x) => x,
     });
-    expect(v.captions).toEqual({ a: "Anna", b: null, c: "Henrike" });
+    expect(v.captions).toEqual({ a: "Anna", b: null, c: "Julia" });
     expect(v.labels).toEqual({ a: "Snap", b: "Mein", c: "Snap" });
     expect(v.autoLabels.b).toBe("Snap");
     expect(v.autoCaptions.b).toBe("Anna");

@@ -479,12 +479,12 @@ describe("subscription lifecycle", () => {
 describe("favorite caption and edit dialog in the card", () => {
   it("shows the profile name as caption above the drink name, an own name replaces the machine name", async () => {
     const t = setup();
-    await t.deliver(payload([dkFav("f1", 2), { ...dkFav("f2", 1), name: "Mein Kaffee", caption: "Henrike" }]));
+    await t.deliver(payload([dkFav("f1", 2), { ...dkFav("f2", 1), name: "Mein Kaffee", caption: "Julia" }]));
     const html = t.full();
     expect(html).toContain("Ben");
     expect(html.indexOf("Ben")).toBeLessThan(html.indexOf("Espresso"));
     expect(html).toContain("Mein Kaffee");
-    expect(html).toContain("Henrike");
+    expect(html).toContain("Julia");
   });
 
   it("the dialog opens from the pencil, shows automatic values as placeholders and saves via websocket", async () => {
@@ -540,13 +540,13 @@ describe("renamed favorites (fix round 1)", () => {
   it("a renamed recipe favorite still looks its icon up by the recipe name", async () => {
     const t = setup();
     const icon = vi.spyOn(t.card, "_renderRecipeIcon").mockReturnValue("ICON" as never);
-    await t.deliver(payload([recFav({ name: "Henrikes Latte" })]));
+    await t.deliver(payload([recFav({ name: "Julias Latte" })]));
     const html = t.full();
-    expect(html).toContain("Henrikes Latte");
+    expect(html).toContain("Julias Latte");
     expect(icon).toHaveBeenCalled();
     const names = icon.mock.calls.map((c: unknown[]) => c[0]);
     expect(names).toContain("Espresso");
-    expect(names).not.toContain("Henrikes Latte");
+    expect(names).not.toContain("Julias Latte");
   });
 
   it("the edit dialog sits outside every machine-controls fieldset, so it stays usable offline", async () => {

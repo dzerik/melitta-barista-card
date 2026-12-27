@@ -319,10 +319,10 @@ describe("edit mode pencils", () => {
   });
   it("shows the caption line before the name, none when null", () => {
     const html = markup(renderFavorites(props({
-      sorting: false, labels: { a: "Espresso", b: "Latte" }, captions: { a: "Henrike", b: null },
+      sorting: false, labels: { a: "Espresso", b: "Latte" }, captions: { a: "Julia", b: null },
     })));
-    expect(html.indexOf("Henrike")).toBeGreaterThan(-1);
-    expect(html.indexOf("Henrike")).toBeLessThan(html.indexOf("Espresso"));
+    expect(html.indexOf("Julia")).toBeGreaterThan(-1);
+    expect(html.indexOf("Julia")).toBeLessThan(html.indexOf("Espresso"));
     expect(html.match(/fav-caption/g)).toHaveLength(1);
   });
 });
