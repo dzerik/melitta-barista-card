@@ -21,7 +21,7 @@ export function renderFavoriteEditDialog(p: FavoriteEditDialogProps): TemplateRe
   const value = (e: Event) => (e.target as HTMLInputElement).value;
   return html`
     <div class="edit-overlay" @click=${() => p.onCancel()}>
-      <div class="edit-dialog" @click=${(e: Event) => e.stopPropagation()}>
+      <div class="edit-dialog fav-edit-dialog" @click=${(e: Event) => e.stopPropagation()}>
         <div class="edit-header">
           <span class="edit-title">${localize("favorites.edit_title")}</span>
           <button type="button" class="edit-close" aria-label=${localize("common.cancel")}

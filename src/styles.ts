@@ -673,6 +673,12 @@ export const cardStyles = css`
     appearance: none;
   }
   .fav-edit-btn:focus-visible { outline: 2px solid var(--mbc-text); outline-offset: -4px; border-radius: var(--mbc-radius); }
+  /* The shared dialog tints are fixed white and vanish on light themes. */
+  .fav-edit-dialog {
+    --mbc-border: var(--mbc-tile-border);
+    --mbc-surface: var(--mbc-tile-surface);
+    --mbc-surface-hover: var(--mbc-tile-hover);
+  }
   .fav-edit-body { display: flex; flex-direction: column; gap: 12px; }
   .fav-field { display: flex; flex-direction: column; gap: 4px; }
   .fav-field-label { font-size: .75em; color: var(--mbc-text2); }

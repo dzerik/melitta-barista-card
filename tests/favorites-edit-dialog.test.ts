@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { TemplateResult } from "lit";
 import { renderFavoriteEditDialog } from "../src/sections/favorite-edit-dialog";
+import { cardStyles } from "../src/styles";
 
 function markup(value: unknown): string {
   if (Array.isArray(value)) return value.map(markup).join("");
@@ -61,5 +62,15 @@ describe("favorite edit dialog", () => {
   it("a hidden caption offers to show it again", () => {
     const html = markup(renderFavoriteEditDialog(props({ draft: { id: "a", name: "", caption: "", hidden: true, revision: "r1" } })));
     expect(html).toContain("Show caption");
+  });
+});
+
+describe("favorite dialog colors", () => {
+  it("replaces the fixed white tints with theme-aware ones, in this dialog only", () => {
+    const rule = cardStyles.cssText.match(/\.fav-edit-dialog\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(rule).toContain("--mbc-border: var(--mbc-tile-border)");
+    expect(rule).toContain("--mbc-surface: var(--mbc-tile-surface)");
+    expect(rule).toContain("--mbc-surface-hover: var(--mbc-tile-hover)");
+    expect(markup(renderFavoriteEditDialog(props()))).toContain('class="edit-dialog fav-edit-dialog"');
   });
 });
