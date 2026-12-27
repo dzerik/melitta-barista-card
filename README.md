@@ -141,6 +141,10 @@ with the card and uses one shared WebGL context. Unsupported graphics devices
 automatically show the classic SVG; `cup_style: classic` restores it explicitly.
 Values outside `0.8`–`2` are clamped.
 
+If you have multiple Melitta machines, use the visual editor dropdown to select the desired device, or set `entity_prefix` manually.
+
+When the machine is offline, the card keeps its layout and dims the machine controls. Recipes and profiles previously seen in this browser are cached per Home Assistant user and machine. The controls become available again when live status returns. A compatible integration exposes the last confirmed readings in the card. Status shows identity, recipes show MyCoffee slots, statistics show counters, maintenance shows care progress and warnings, and settings show stored values. Additional readings appear beside their corresponding section with the time of the latest successful read or acknowledged write.
+
 ### Favorites
 
 With an integration that reports the capability `supports_favorites`, every recipe and DirectKey tile shows a star. Starred drinks appear in the **Favorites** tab at the start of the profile bar and work across profiles; a machine holds up to eight favorites. The first tap on a favorite selects it, the second brews it (the `2x` tile brews two cups). Set `show_favorites: false` to hide the tab and the stars. Seeing the favorites needs read access to the machine's entities, changing and brewing them needs control access; administrator rights are not required.
@@ -148,10 +152,6 @@ With an integration that reports the capability `supports_favorites`, every reci
 Each favorite shows its drink name and, above it, a caption line. By default the caption is the profile name of a DirectKey favorite; recipe favorites have none. Use the edit button below the tiles to switch to edit mode. There you can drag a tile onto another tile with mouse or touch to move it, and tap the pencil on a tile to open a dialog with a custom **Name** and **Caption** (up to 40 characters each). An empty field falls back to the automatic text, which the dialog shows as a placeholder, and **Hide caption** removes the caption line. Nothing is brewed in edit mode, and the `2x` tile stays in place. Tap the button again to leave edit mode.
 
 When a favorite's recipe was changed at the machine since it was starred, a hint appears next to the tile; tap it to save the current state as the favorite. The tile itself still brews. If the recipe or profile of a favorite does not exist on the machine, its tile is dimmed and cannot be brewed; tap the hint to remove it. A favorite whose recipe could not be read when it was added shows **Save current state** instead, and its tile saves the state rather than brewing until that is done. If a favorites action fails (for example the list is full, the machine is off or the favorite was removed on another device), a localized message appears above the tiles.
-
-If you have multiple Melitta machines, use the visual editor dropdown to select the desired device, or set `entity_prefix` manually.
-
-When the machine is offline, the card keeps its layout and dims the machine controls. Recipes and profiles previously seen in this browser are cached per Home Assistant user and machine. The controls become available again when live status returns. A compatible integration exposes the last confirmed readings in the card. Status shows identity, recipes show MyCoffee slots, statistics show counters, maintenance shows care progress and warnings, and settings show stored values. Additional readings appear beside their corresponding section with the time of the latest successful read or acknowledged write.
 
 ## Localization
 
