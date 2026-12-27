@@ -142,7 +142,7 @@
       "other": "Overig"
     },
     "actions": {
-      "easy_clean": { "label": "Snelle reiniging", "desc": "Snelle spoeling van de zetgroep" },
+      "easy_clean": { "label": "Snelle reiniging", "desc": "Snelle spoeling van het melksysteem" },
       "intensive_clean": { "label": "Intensieve reiniging", "desc": "Grondige reiniging met tablet" },
       "descaling": { "label": "Ontkalking", "desc": "Kalkaanslag verwijderen" },
       "evaporating": { "label": "Verdampen", "desc": "Stoomsysteem doorspoelen" },
@@ -199,7 +199,7 @@
     "cup_style_glass": "3D-glas"
   },
   "care": {
-    "tap_to_start": "Tap to start",
-    "tap_again": "Tap again to start"
+    "tap_to_start": "Tik om te starten",
+    "tap_again": "Tik nogmaals om te starten"
   }
 }

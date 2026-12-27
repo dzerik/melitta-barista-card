@@ -180,6 +180,8 @@ export const cardStyles = css`
   button.action-alert {
     width: calc(100% - 24px);
     box-sizing: border-box;
+    color: var(--mbc-text);
+    overflow-wrap: anywhere;
     font: inherit;
     font-size: 0.82em;
     font-weight: 500;
@@ -188,6 +190,7 @@ export const cardStyles = css`
     -webkit-appearance: none;
     cursor: pointer;
   }
+  button.action-alert ha-icon { color: var(--mbc-error); }
   button.action-alert:focus-visible { outline: 2px solid var(--mbc-error); outline-offset: 2px; }
   .action-alert[data-armed] {
     background: color-mix(in srgb, var(--mbc-error) 22%, transparent);

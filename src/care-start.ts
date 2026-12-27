@@ -14,6 +14,8 @@ export type CareTarget =
   | { kind: "legacy"; action: MaintenanceAction };
 
 export interface CareTargetContext {
+  scope: string;
+  due: ReadonlySet<string>;
   catalog: ActionGroup[] | null;
   requiresCtx: RequiresContext | null;
   st: Pick<MachineStatus, "isConnected" | "isReady">;
@@ -23,21 +25,25 @@ export interface CareTargetContext {
 
 /** Same release rules as the maintenance section; null when the action cannot start now. */
 export function careTarget(action: string, ctx: CareTargetContext): CareTarget | null {
-  if (!CARE_STARTABLE_ACTIONS.has(action) || ctx.busyKey === action) return null;
+  if (!CARE_STARTABLE_ACTIONS.has(action) || ctx.busyKey !== null || !ctx.due.has(action)) return null;
   const ready = ctx.st.isConnected && ctx.st.isReady;
+  if (!ready) return null;
   if (ctx.catalog !== null) {
     const entry = maintenanceActionGroups(ctx.catalog).flatMap(g => g.entries).find(e => e.action === action);
-    if (!entry || !ctx.hasEntity(entry.invocation.entity_suffix)) return null;
+    if (!entry || entry.invocation.kind !== "button" || entry.invocation.entity_suffix !== action ||
+        !ctx.hasEntity(action)) return null;
     const ok = ctx.requiresCtx ? evalRequires(entry.requires, ctx.requiresCtx) : ready;
     return ok ? { kind: "catalog", entry } : null;
   }
   const legacy = CLEANING_ACTIONS.find(a => a.key === action);
-  if (!legacy || !ctx.hasEntity(legacy.suffix) || !ready) return null;
+  if (!legacy || !ctx.hasEntity(legacy.suffix)) return null;
   return { kind: "legacy", action: legacy };
 }
 
 /** Two-tap arming: the first tap arms for a while, the second tap on the same action confirms. */
 export class CareArm {
+  private _scope = "";
+  private _deadline = 0;
   private _armed: string | null = null;
   private _timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -45,15 +51,21 @@ export class CareArm {
 
   get armed(): string | null { return this._armed; }
 
+  matches(action: string, scope: string): boolean {
+    return this._armed === action && this._scope === scope && Date.now() < this._deadline;
+  }
+
   /** True only for the second tap on the same action before the timer ran out. */
-  press(action: string): boolean {
+  press(action: string, scope = ""): boolean {
     this._clearTimer();
-    if (this._armed === action) {
+    if (this.matches(action, scope)) {
       this._armed = null;
       this._onChange();
       return true;
     }
     this._armed = action;
+    this._scope = scope;
+    this._deadline = Date.now() + this._resetMs;
     this._timer = setTimeout(() => {
       this._timer = null;
       if (this._armed === action) { this._armed = null; this._onChange(); }
@@ -80,5 +92,5 @@ export function pressCareAction(
 ): void {
   const target = careTarget(action, ctx);
   if (target === null) { arm.disarm(); return; }
-  if (arm.press(action)) run(target);
+  if (arm.press(action, ctx.scope)) run(target);
 }

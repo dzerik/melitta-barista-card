@@ -142,7 +142,7 @@
       "other": "Övrigt"
     },
     "actions": {
-      "easy_clean": { "label": "Snabbrengöring", "desc": "Snabb sköljning av bryggenheten" },
+      "easy_clean": { "label": "Snabbrengöring", "desc": "Snabbsköljning av mjölksystemet" },
       "intensive_clean": { "label": "Intensiv rengöring", "desc": "Djuprengöring med tablett" },
       "descaling": { "label": "Avkalkning", "desc": "Ta bort kalkavlagringar" },
       "evaporating": { "label": "Avdunstning", "desc": "Töm ångsystemet" },
@@ -199,7 +199,7 @@
     "cup_style_glass": "3D-glas"
   },
   "care": {
-    "tap_to_start": "Tap to start",
-    "tap_again": "Tap again to start"
+    "tap_to_start": "Tryck för att starta",
+    "tap_again": "Tryck igen för att starta"
   }
 }

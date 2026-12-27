@@ -142,7 +142,7 @@
       "other": "Muu"
     },
     "actions": {
-      "easy_clean": { "label": "Kiirpuhastus", "desc": "Keeduploki kiire loputus" },
+      "easy_clean": { "label": "Kiirpuhastus", "desc": "Piimasüsteemi kiirloputus" },
       "intensive_clean": { "label": "Intensiivne puhastus", "desc": "Põhjalik puhastus tabletiga" },
       "descaling": { "label": "Katlakivi eemaldamine", "desc": "Eemaldab katlakivi ladestused" },
       "evaporating": { "label": "Aurustumine", "desc": "Aurusüsteemi tühjendamine" },
@@ -199,7 +199,7 @@
     "cup_style_glass": "3D-klaas"
   },
   "care": {
-    "tap_to_start": "Tap to start",
-    "tap_again": "Tap again to start"
+    "tap_to_start": "Alustamiseks puuduta",
+    "tap_again": "Alustamiseks puuduta uuesti"
   }
 }

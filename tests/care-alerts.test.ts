@@ -31,10 +31,19 @@ describe("renderCareAlerts", () => {
     expect(t.values).toContain("false");
     expect(t.values).not.toContain(true);
   });
+  it("prevents a held Enter key from confirming the first activation", () => {
+    const [t] = renderCareAlerts([item], opts());
+    const keydown = t.values[t.strings.findIndex(s => s.endsWith("@keydown="))] as (e: unknown) => void;
+    const preventDefault = vi.fn();
+    keydown({key: "Enter", repeat: false, preventDefault});
+    expect(preventDefault).not.toHaveBeenCalled();
+    keydown({key: "Enter", repeat: true, preventDefault});
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+  });
   it("click stops propagation and presses once", () => {
     const o = opts();
     const [t] = renderCareAlerts([item], o);
-    const fn = t.values.find(v => typeof v === "function") as (e: unknown) => void;
+    const fn = t.values[t.strings.findIndex(s => s.endsWith("@click="))] as (e: unknown) => void;
     const e = { stopPropagation: vi.fn() };
     fn(e);
     expect(o.onPress).toHaveBeenCalledTimes(1);

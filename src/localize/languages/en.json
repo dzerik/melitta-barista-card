@@ -144,7 +144,7 @@
     "actions": {
       "easy_clean": {
         "label": "Easy Clean",
-        "desc": "Quick rinse of the brew unit"
+        "desc": "Quick rinse of the milk system"
       },
       "intensive_clean": {
         "label": "Intensive Clean",

@@ -142,7 +142,7 @@
       "other": "Altele"
     },
     "actions": {
-      "easy_clean": { "label": "Curățare rapidă", "desc": "Clătire rapidă a unității de preparare" },
+      "easy_clean": { "label": "Curățare rapidă", "desc": "Clătire rapidă a sistemului de lapte" },
       "intensive_clean": { "label": "Curățare intensivă", "desc": "Curățare profundă cu tabletă" },
       "descaling": { "label": "Decalcifiere", "desc": "Îndepărtarea depunerilor de calcar" },
       "evaporating": { "label": "Evaporare", "desc": "Golirea sistemului de abur" },
@@ -199,7 +199,7 @@
     "cup_style_glass": "Sticlă 3D"
   },
   "care": {
-    "tap_to_start": "Tap to start",
-    "tap_again": "Tap again to start"
+    "tap_to_start": "Atingeți pentru a porni",
+    "tap_again": "Atingeți din nou pentru a porni"
   }
 }

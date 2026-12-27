@@ -142,7 +142,7 @@
       "other": "Остало"
     },
     "actions": {
-      "easy_clean": { "label": "Брзо чишћење", "desc": "Брзо испирање јединице за кување" },
+      "easy_clean": { "label": "Брзо чишћење", "desc": "Брзо испирање система за млеко" },
       "intensive_clean": { "label": "Интензивно чишћење", "desc": "Дубинско чишћење са таблетом" },
       "descaling": { "label": "Уклањање каменца", "desc": "Уклањање наслага каменца" },
       "evaporating": { "label": "Испаравање", "desc": "Продувавање парног система" },
@@ -199,7 +199,7 @@
     "cup_style_glass": "3D стакло"
   },
   "care": {
-    "tap_to_start": "Tap to start",
-    "tap_again": "Tap again to start"
+    "tap_to_start": "Додирните за покретање",
+    "tap_again": "Додирните поново за покретање"
   }
 }

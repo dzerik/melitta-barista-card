@@ -142,7 +142,7 @@
       "other": "Cits"
     },
     "actions": {
-      "easy_clean": { "label": "Ātrā tīrīšana", "desc": "Ātra gatavošanas bloka skalošana" },
+      "easy_clean": { "label": "Ātrā tīrīšana", "desc": "Piena sistēmas ātrā skalošana" },
       "intensive_clean": { "label": "Intensīvā tīrīšana", "desc": "Pamatīga tīrīšana ar tableti" },
       "descaling": { "label": "Atkaļķošana", "desc": "Noņem kaļķa nogulsnes" },
       "evaporating": { "label": "Iztvaikošana", "desc": "Iztukšo tvaika sistēmu" },
@@ -199,7 +199,7 @@
     "cup_style_glass": "3D stikls"
   },
   "care": {
-    "tap_to_start": "Tap to start",
-    "tap_again": "Tap again to start"
+    "tap_to_start": "Pieskarieties, lai sāktu",
+    "tap_again": "Pieskarieties vēlreiz, lai sāktu"
   }
 }

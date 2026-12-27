@@ -17,6 +17,9 @@ export function renderCareAlerts(items: CareNoticeItem[], opts: CareAlertsOption
     const isArmed = opts.armed === action;
     return html`<button type="button" class="action-alert" ?data-armed=${isArmed}
       aria-pressed=${isArmed ? "true" : "false"}
+      @keydown=${(e: KeyboardEvent) => {
+        if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault();
+      }}
       @click=${(e: Event) => { e.stopPropagation(); opts.onPress(action); }}>
       <ha-icon icon="mdi:alert-circle-outline"></ha-icon>${label}
       <span class="action-alert-hint" aria-live="polite">${localize(isArmed ? "care.tap_again" : "care.tap_to_start")}</span>

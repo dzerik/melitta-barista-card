@@ -14,7 +14,7 @@ const group = (name: string, ...actions: string[]) =>
 
 function ctx(over: Partial<CareTargetContext> = {}): CareTargetContext {
   return {
-    catalog: null, requiresCtx: null,
+    scope: "a", due: new Set(["easy_clean"]), catalog: null, requiresCtx: null,
     st: { isConnected: true, isReady: true },
     hasEntity: () => true, busyKey: null, ...over,
   };
@@ -115,4 +115,20 @@ describe("pressCareAction", () => {
     pressCareAction(arm, "descaling", ctx(), run);
     expect(run).not.toHaveBeenCalled();
   });
+});
+
+it("expires even if the timeout callback has not run yet", () => {
+  const arm = new CareArm(vi.fn());
+  arm.press("easy_clean");
+  vi.setSystemTime(Date.now() + 5000);
+  expect(arm.press("easy_clean")).toBe(false);
+});
+
+it("blocks concurrent operations, a busy machine and an unexpected command", () => {
+  expect(careTarget("easy_clean", ctx({busyKey: "filter_insert"}))).toBeNull();
+  const catalog = [group("cleaning", "easy_clean")];
+  expect(careTarget("easy_clean", ctx({catalog, requiresCtx: {} as never,
+    st: {isConnected: true, isReady: false}}))).toBeNull();
+  catalog[0].entries[0].invocation.entity_suffix = "descaling";
+  expect(careTarget("easy_clean", ctx({catalog}))).toBeNull();
 });

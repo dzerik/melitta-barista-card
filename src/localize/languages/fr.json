@@ -142,7 +142,7 @@
       "other": "Autre"
     },
     "actions": {
-      "easy_clean": { "label": "Nettoyage simple", "desc": "Rinçage rapide de l'unité d'infusion" },
+      "easy_clean": { "label": "Nettoyage simple", "desc": "Rinçage rapide du circuit de lait" },
       "intensive_clean": { "label": "Nettoyage intensif", "desc": "Nettoyage en profondeur avec pastille" },
       "descaling": { "label": "Détartrage", "desc": "Éliminer les dépôts de calcaire" },
       "evaporating": { "label": "Évaporation", "desc": "Purger le système de vapeur" },
@@ -199,7 +199,7 @@
     "cup_style_glass": "Verre 3D"
   },
   "care": {
-    "tap_to_start": "Tap to start",
-    "tap_again": "Tap again to start"
+    "tap_to_start": "Appuyez pour démarrer",
+    "tap_again": "Appuyez à nouveau pour démarrer"
   }
 }

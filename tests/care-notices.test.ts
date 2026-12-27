@@ -36,9 +36,9 @@ it("merges a duplicate label and keeps its action", () => {
 });
 
 it("keeps the same label with different actions apart", () => {
-  const r = careNotices(hassWith(sensor("easy clean", "descaling")), "a", ["EASY_CLEAN"]);
+  const r = careNotices(hassWith(sensor("Easy Clean", "descaling")), "a", ["EASY_CLEAN"]);
   expect(r.items).toEqual([
-    { label: "easy clean", action: "easy_clean" },
-    { label: "easy clean", action: "descaling" },
+    { label: "Easy Clean", action: "easy_clean" },
+    { label: "Easy Clean", action: "descaling" },
   ]);
 });

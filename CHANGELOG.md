@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [2.17.0] — 2026-12-27
+
+- Keep confirmed readings visible while the machine is offline. Controls are dimmed and locked or can be hidden in the editor. Show reported care reminders and highlight matching actions.
+- Translate both confirmation hints in all 29 languages and correct the Easy Clean description to refer to the milk system.
+- Cancel a pending confirmation if the machine, warning or availability changes. Guard against key repeat, delayed timers and overlapping maintenance calls.
 
 - Start a due Easy Clean straight from its care notice: tap once to arm it, tap again within five seconds to start.
 

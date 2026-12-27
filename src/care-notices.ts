@@ -1,4 +1,5 @@
 import type { HomeAssistant } from "custom-card-helpers";
+import { localize } from "./localize/localize";
 import { serverString } from "./server-i18n";
 
 export interface CareNoticeItem { label: string; action?: string }
@@ -19,7 +20,8 @@ export function careNotices(hass: HomeAssistant, entryId: string | undefined, in
     items.push(action === undefined ? { label } : { label, action });
   };
   for (const token of info) {
-    const label = serverString(`status.info_message.${token}`) ?? token.toLowerCase().replace(/_/g, " ");
+    const label = serverString(`status.info_message.${token}`) ??
+      (token === "EASY_CLEAN" ? localize("maintenance.actions.easy_clean.label") : token.toLowerCase().replace(/_/g, " "));
     labels.add(label);
     if (token === "EASY_CLEAN") actions.add("easy_clean");
     addItem(label, token === "EASY_CLEAN" ? "easy_clean" : undefined);
