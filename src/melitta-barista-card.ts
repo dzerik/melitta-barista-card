@@ -34,6 +34,11 @@ import {
 } from "./sections/status";
 import { renderDirectKey } from "./sections/directkey";
 import { renderRecipes, renderProfileTabs } from "./sections/recipes";
+import { renderFavorites, renderFavoriteIcon } from "./sections/favorites";
+import { renderFavoriteEditDialog } from "./sections/favorite-edit-dialog";
+import { BrewGuard } from "./brew-guard";
+import { FavoritesController, favoritesView, profileModel } from "./favorites-controller";
+import { recipeCatalogName, recipeSourceForName, supportsFavorites, type DirectKeyCategory } from "./favorites";
 import { renderReadings, visibleReadings } from "./sections/retained";
 import { careNotices } from "./care-notices";
 import { CareArm, careTarget, pressCareAction, type CareTargetContext } from "./care-start";
@@ -81,7 +86,7 @@ import {
   resolveDirectKeyModel,
   type DirectKeyModel,
 } from "./directkey";
-import { buildProfileTabs, directKeyCategoryLabel } from "./directkey-display";
+import { buildProfileTabs, directKeyCategoryLabel, directKeyRecipeLabel } from "./directkey-display";
 import { resolveProfileSlots } from "./profile";
 import { resolveSettings } from "./settings-catalog";
 import { localize, setLanguage, getLanguage } from "./localize/localize";
@@ -112,6 +117,11 @@ export class MelittaBaristaCard extends LitElement {
 
   // DirectKey state (category tokens are an open set in contract mode, §9.3.6)
   @state() private _selectedDk: string | null = null;
+  @state() private _armedRecipe: string | null = null;
+  private _selectionEntry?: string;
+  private _selectionProfile?: number;
+  private _selectionPrefix?: string | null;
+  private _detached = false;
   @state() private _twoCups = false;
   // Recipe edit dialog
   @state() private _editDk: {
@@ -174,6 +184,11 @@ export class MelittaBaristaCard extends LitElement {
   private _dkIconsInFlight = false;
   private _dkModelFor: UiContract | null = null;
   private _dkModelCached: DirectKeyModel | null = null;
+  private readonly _brewGuard = new BrewGuard();
+  private _fav = new FavoritesController(
+    () => this.requestUpdate(), () => this._clearDrinkSelection(), this._brewGuard);
+  private _favProfilesCache:
+    (ReturnType<typeof profileModel> & { tabs: ReturnType<typeof buildProfileTabs> | null }) | null = null;
 
   private _dkModel(): DirectKeyModel {
     if (this._dkModelCached === null || this._dkModelFor !== this._contract) {
@@ -183,9 +198,19 @@ export class MelittaBaristaCard extends LitElement {
     return this._dkModelCached;
   }
 
+  public connectedCallback(): void {
+    super.connectedCallback();
+    this._detached = false;
+    // A re-attached card re-subscribes without waiting for a hass change.
+    if (this.hass && this._config) this._syncFavorites();
+  }
+
   public disconnectedCallback(): void {
+    this._detached = true;
+    this._clearDrinkSelection();
     super.disconnectedCallback();
     this._cancelDkLongPress();
+    this._fav.disconnect();
     this._careArm.disarm();
   }
 
@@ -215,6 +240,7 @@ export class MelittaBaristaCard extends LitElement {
       show_status: config.show_status !== false,
       show_recipes: config.show_recipes !== false,
       show_profiles: config.show_profiles !== false,
+      show_favorites: config.show_favorites !== false,
       show_freestyle: config.show_freestyle || false,
       show_settings: config.show_settings || false,
       show_stats: config.show_stats || false,
@@ -268,6 +294,8 @@ export class MelittaBaristaCard extends LitElement {
     if (changedProps.size > 1 || !changedProps.has("hass")) return true;
     const oldHass = changedProps.get("hass") as HomeAssistant | undefined;
     if (!oldHass || oldHass.connected !== this.hass.connected || oldHass.user?.id !== this.hass.user?.id) return true;
+    // The favorites feed is bound to its connection.
+    if (api.favConnection(oldHass) !== api.favConnection(this.hass)) return true;
     const oldRegistry = oldHass as HomeAssistant & SettingsRegistry;
     const registry = this.hass as HomeAssistant & SettingsRegistry;
     if (oldRegistry.entities !== registry.entities || oldRegistry.devices !== registry.devices) return true;
@@ -344,6 +372,27 @@ export class MelittaBaristaCard extends LitElement {
         this._entity("select", model.profileSelectSuffix), ...slots], persist);
     }
     this._updateActiveBrew();
+    this._syncFavorites();
+    // A temporary gap must not erase the last known machine and profile.
+    const profile = this._getDirectKeyData()?.activeProfile;
+    const previous = changedProps.get("hass") as HomeAssistant | undefined;
+    if (prefix !== this._selectionPrefix ||
+        (entry && entry !== this._selectionEntry) ||
+        (profile !== undefined && profile !== this._selectionProfile) ||
+        (changedProps.has("hass") && previous?.user?.id !== user)) {
+      this._clearDrinkSelection();
+    }
+    this._selectionPrefix = prefix;
+    if (entry) this._selectionEntry = entry;
+    if (profile !== undefined) this._selectionProfile = profile;
+    if (this._offline || (this._tokens?.process_token && this._tokens.process_token !== "READY")) {
+      this._clearDrinkSelection();
+    }
+    if (previous && this._armedRecipe && prefix) {
+      const current = this._selectedRecipe();
+      const last = previous.states[`select.${prefix}_recipe`]?.state;
+      if (current !== last && current !== this._armedRecipe) this._armedRecipe = null;
+    }
     if (this._editDk && (this._editDk.prefix !== prefix ||
         this._editDk.entryId !== this.hass.states[`sensor.${prefix}_connection`]?.attributes.entry_id)) {
       this._closeEditDialog();
@@ -561,11 +610,22 @@ export class MelittaBaristaCard extends LitElement {
       ? { started, name: recipe_name, icon: brewEventIcon(event.attributes.components) } : null;
   }
 
+  private _clearDrinkSelection(): void {
+    this._selectedDk = null;
+    this._armedRecipe = null;
+  }
+
   private _selectRecipe(option: string): void {
     const prefix = this._getPrefix();
     if (!prefix) return;
     this._selectedDk = null;
-    api.selectOption(this.hass, prefix, "recipe", option);
+    this._fav.clearSelection();
+    this._armedRecipe = option;
+    if (this._selectedRecipe() !== option) {
+      void api.selectOption(this.hass, prefix, "recipe", option).catch(() => {
+        if (this._armedRecipe === option) this._armedRecipe = null;
+      });
+    }
   }
 
   // -- Profile helpers --
@@ -586,6 +646,7 @@ export class MelittaBaristaCard extends LitElement {
   private _selectProfile(slot: number): void {
     const prefix = this._getPrefix();
     if (!prefix) return;
+    this._clearDrinkSelection();
 
     // Keep the numeric slot as identity. Profile labels can change after the
     // tab was rendered, so resolve the current HA select option only when the
@@ -614,10 +675,17 @@ export class MelittaBaristaCard extends LitElement {
 
   // -- Actions --
 
+  private _startDrink(send: () => Promise<unknown>): void {
+    if (this._brewGuard.busy || this._fav.sorting || this._detached) return;
+    this._fav.write(() => this._brewGuard.run(send));
+  }
+
   private _brew(): void {
+    if (this._fav.sorting) return;
     const prefix = this._getPrefix();
     if (!prefix) return;
-    api.pressButton(this.hass, prefix, "brew");
+    this._clearDrinkSelection();
+    this._startDrink(() => api.pressButton(this.hass, prefix, "brew"));
   }
 
   private _cancelBrew(): void {
@@ -627,17 +695,21 @@ export class MelittaBaristaCard extends LitElement {
   }
 
   private _brewDirectkey(category: string): void {
+    if (this._fav.sorting) return;
     const prefix = this._getPrefix();
     if (!prefix) return;
-    api.brewDirectkey(this.hass, prefix, category, this._twoCups);
+    this._clearDrinkSelection();
+    this._startDrink(() => api.brewDirectkey(this.hass, prefix, category, this._twoCups));
   }
 
   private _brewFreestyle(): void {
+    if (this._fav.sorting) return;
     const prefix = this._getPrefix();
     if (!prefix) return;
     const params = resolveParameters(this._contract);
     const recipe = this._freestyleCup(params)?.recipe ?? this._fsRecipe;
-    api.brewFreestyle(this.hass, prefix, this._fsName, recipe, params);
+    this._clearDrinkSelection();
+    this._startDrink(() => api.brewFreestyle(this.hass, prefix, this._fsName, recipe, params));
   }
 
   private _freestyleCup(params = resolveParameters(this._contract)) {
@@ -763,6 +835,14 @@ export class MelittaBaristaCard extends LitElement {
     }
   }
 
+  /** A held Enter key clicks a button over and over, so the second click would brew. */
+  @eventOptions({ capture: true })
+  private _captureKeyRepeat(event: KeyboardEvent): void {
+    if (!event.repeat || event.key !== "Enter") return;
+    const target = event.composedPath()[0] as Partial<Element> | undefined;
+    if (target?.closest?.("button")) event.preventDefault();
+  }
+
   private _pressCareAction(action: string): void {
     pressCareAction(this._careArm, action, this._careContext(), t =>
       t.kind === "catalog" ? this._runCatalogAction(t.entry) : this._runMaintenanceAction(t.action));
@@ -792,6 +872,8 @@ export class MelittaBaristaCard extends LitElement {
 
   private _handleDkClick(cat: string): void {
     if (this._dkLongPressTriggered) return;
+    this._armedRecipe = null;
+    this._fav.clearSelection();
     if (this._selectedDk === cat) {
       this._brewDirectkey(cat);
     } else {
@@ -864,6 +946,7 @@ export class MelittaBaristaCard extends LitElement {
 
   protected render() {
     if (!this.hass || !this._config) return nothing;
+    this._favProfilesCache = null;
     const prefix = this._getPrefix();
     if (!prefix) {
       return html`<ha-card style=${this._scaleStyle()}>${renderNoDevice()}</ha-card>`;
@@ -892,8 +975,10 @@ export class MelittaBaristaCard extends LitElement {
     const showMenu = offline || st.isReady;
     const notices = careNotices(this.hass, this._entity("sensor", "connection")?.attributes.entry_id, this._tokens?.info_messages ?? []);
 
-    return html`<ha-card style=${this._scaleStyle()} ?data-offline=${offline} @click=${this._captureCareClick}>
+    return html`<ha-card style=${this._scaleStyle()} ?data-offline=${offline}
+      @click=${this._captureCareClick} @keydown=${this._captureKeyRepeat}>
       ${showHeader ? renderHeader(cardName, !offline && st.isConnected, brandBadge) : nothing}
+      ${this._fav.notice ? html`<div class="fav-notice" role="alert">${this._fav.notice}</div>` : nothing}
 
       ${offline ? renderOfflineBody() : this._config.show_status && !brewing ? renderStatus(st) : nothing}
       ${(this._config.show_status || this._config.show_maintenance) && !offline && st.isConnected
@@ -917,7 +1002,9 @@ export class MelittaBaristaCard extends LitElement {
         ? this._renderProfileTabs()
         : nothing}
 
-      ${!brewing && showMenu
+      ${!brewing && showMenu ? this._renderFavorites() : nothing}
+
+      ${!brewing && showMenu && !this._favoritesTabActive()
         ? this._renderDirectKey()
         : nothing}
 
@@ -935,7 +1022,7 @@ export class MelittaBaristaCard extends LitElement {
         : nothing}
 
       ${this._config.show_sommelier
-        ? html`<mbc-sommelier .hass=${this.hass}></mbc-sommelier>`
+        ? html`<mbc-sommelier .hass=${this.hass} .brewGuard=${this._brewGuard} ?inert=${this._fav.sorting}></mbc-sommelier>`
         : nothing}
 
       </fieldset>`}
@@ -950,6 +1037,7 @@ export class MelittaBaristaCard extends LitElement {
       ${renderReadings(this.hass, section("care"))}
       ${this._config.show_settings ? this._renderSettings(offline ? section("settings") : [], hideControls) : nothing}
       ${!offline && this._editDk ? this._renderEditDialog() : nothing}
+      ${this._renderFavoriteEditDialog()}
     </ha-card>`;
   }
 
@@ -957,29 +1045,106 @@ export class MelittaBaristaCard extends LitElement {
 
   private _renderProfileTabs() {
     const options = this._profileOptions();
-    const model = this._dkModel();
-    const prefix = this._getPrefix();
-    if (model.profiles !== null && prefix) {
-      // Contract mode (§9.3.6 rule 4): slots and visibility from the served
-      // bindings resolved against live entity state; the fewer-than-2 gate
-      // matches the legacy options gate below.
-      const slots = resolveProfileSlots(model.profiles, (domain, suffix) =>
-        this._menu.display(this._entity(domain, suffix), this._offline)?.state);
-      const tabs = buildProfileTabs(slots, options, this._selectedProfile());
-      if (tabs.length <= 1) return nothing;
-      return renderProfileTabs({
-        options,
-        selected: this._selectedProfile(),
-        tabs,
-        onSelect: (slot) => this._selectProfile(slot),
-      });
-    }
-    if (options.length <= 1) return nothing; // exact 2.7.0 gate (moved here)
+    const { tabs, count } = this._favProfiles();
+    const favoritesTab = this._favoritesTabProps();
+    if (count + (favoritesTab ? 1 : 0) <= 1) return nothing; // a single tab is no choice
     return renderProfileTabs({
       options,
       selected: this._selectedProfile(),
-      onSelect: (slot) => this._selectProfile(slot),
+      tabs: tabs ?? undefined,
+      favoritesTab,
+      onSelect: (slot) => this._onProfileTab(slot),
     });
+  }
+
+  // -- Favorites (docking to FavoritesController) --
+
+  private _syncFavorites(): void {
+    this._favProfilesCache = null;
+    if (this._detached) return;
+    this._fav.connect(this.hass, this._bridge?.entry_id,
+      this._config?.show_favorites !== false && supportsFavorites(this._contract));
+  }
+
+  /**
+   * Profile tabs with their count and names, shared by the tab bar and the
+   * favorites. Contract mode (§9.3.6 rule 4) resolves slots and visibility from
+   * the served bindings against live entity state; `tabs` is null in legacy mode.
+   * Resolved once per render pass (cache dropped by render and willUpdate).
+   */
+  private _favProfiles() {
+    if (this._favProfilesCache) return this._favProfilesCache;
+    const model = this._dkModel();
+    const options = this._profileOptions();
+    const tabs = model.profiles !== null && this._getPrefix()
+      ? buildProfileTabs(resolveProfileSlots(model.profiles, (domain, suffix) =>
+        this._menu.display(this._entity(domain, suffix), this._offline)?.state),
+      options, this._selectedProfile())
+      : null;
+    return (this._favProfilesCache = { tabs, ...profileModel(tabs, options) });
+  }
+
+  private _favoritesTabProps() {
+    return this._fav.tabProps(this._config.show_profiles === true, this._favProfiles().count);
+  }
+
+  private _favoritesTabActive(): boolean {
+    return this._favoritesTabProps()?.active === true;
+  }
+
+  /** Tab tap: leaves the favorites tab; HA's profile only changes for another profile. */
+  private _onProfileTab(slot: number): void {
+    this._clearDrinkSelection();
+    this._fav.leaveTab();
+    if (profileOptionForSlot(this._profileOptions(), slot) === this._selectedProfile()) return;
+    this._selectProfile(slot);
+  }
+
+  private _favoritesView() {
+    const contractMode = this._dkModel().source === "contract";
+    return favoritesView(this._fav.favorites, {
+      contract: this._contract,
+      dk: this._getDirectKeyData(),
+      recipes: this._recipeEntity()?.attributes?.recipes,
+      profileNames: this._favProfiles().names,
+      directKeyLabel: (category, live) => live
+        ? directKeyRecipeLabel(category, live as unknown as DirectKeyRecipe, contractMode)
+        : directKeyCategoryLabel(category, contractMode),
+    });
+  }
+
+  /** At ha-card level, outside the offline-disabled fieldsets (fixed overlay, closable offline). */
+  private _renderFavoriteEditDialog() {
+    const fav = this._fav;
+    const draft = fav.editDraft;
+    if (!draft) return nothing;
+    const view = this._favoritesView();
+    return renderFavoriteEditDialog({
+      draft,
+      namePlaceholder: view.autoLabels[draft.id] ?? "",
+      captionPlaceholder: view.autoCaptions[draft.id] ?? "",
+      onName: (name) => fav.setDraft({ name }),
+      onCaption: (caption) => fav.setDraft({ caption }),
+      onToggleHidden: () => fav.setDraft({ hidden: !fav.editDraft?.hidden }),
+      onSave: () => fav.saveEdit(),
+      onCancel: () => fav.closeEdit(),
+    });
+  }
+
+  private _renderFavorites() {
+    const fav = this._fav;
+    const tab = this._favoritesTabProps();
+    if (fav.favorites.length === 0 || tab?.active === false) return nothing;
+    const view = this._favoritesView();
+    return html`${renderFavorites(fav.sectionProps(view, {
+      twoCups: this._twoCups,
+      withHeading: !tab,
+      onToggleTwoCups: () => { this._twoCups = !this._twoCups; },
+      renderIcon: (f, size, uid) => renderFavoriteIcon(f, recipeCatalogName(f, this._contract) ?? view.autoLabels[f.id], size, uid, {
+        dkIcons: this._dkIcons, cupStyle: this._config.cup_style,
+        recipeIcon: (name, sz, id) => this._renderRecipeIcon(name, sz, id),
+      }),
+    }))}`;
   }
 
   /**
@@ -1019,10 +1184,19 @@ export class MelittaBaristaCard extends LitElement {
       cupStyle: this._config.cup_style,
       selected: this._selectedDk,
       twoCups: this._twoCups,
+      locked: this._fav.sorting,
       onCardClick: (cat) => this._handleDkClick(cat),
       onLongPressStart: (cat, recipe) => this._startDkLongPress(cat, recipe),
       onLongPressCancel: () => this._cancelDkLongPress(),
       onToggleTwoCups: () => { this._twoCups = !this._twoCups; },
+      favoriteFor: (cat) => {
+        const recipe = dk.profiles[dk.activeProfile]?.[cat];
+        if (!recipe) return null;
+        return this._fav.starProps(
+          { kind: "directkey", profile: dk.activeProfile, category: cat as DirectKeyCategory },
+          directKeyRecipeLabel(cat, recipe, this._dkModel().source === "contract"),
+        );
+      },
     });
   }
 
@@ -1031,11 +1205,16 @@ export class MelittaBaristaCard extends LitElement {
     const hasDk = !!dk && Object.keys(dk.profiles[dk.activeProfile] ?? {}).length > 0;
     return renderRecipes({
       options: this._recipeOptions(),
-      selected: this._selectedRecipe(),
-      hasDk,
-      dkActive: this._selectedDk !== null,
+      selected: this._armedRecipe === this._selectedRecipe() ? this._armedRecipe : null,
+      hasDk: hasDk || this._favoritesTabActive(),
+      dkActive: this._selectedDk !== null || this._fav.selectedId !== null,
       onSelect: (name) => this._selectRecipe(name),
-      onBrew: () => this._brew(),
+      onBrew: () => {
+        if (this._armedRecipe && this._armedRecipe === this._selectedRecipe()) this._brew();
+      },
+      locked: this._fav.sorting,
+      favoriteFor: (name) => this._fav.starProps(
+        recipeSourceForName(name, this._contract, this._recipeEntity()?.attributes.recipes), name),
       renderIcon: (name, size, uid) => this._renderRecipeIcon(name, size, uid),
     });
   }
@@ -1112,7 +1291,8 @@ export class MelittaBaristaCard extends LitElement {
         </div>
 
         <div class="freestyle-brew-row">
-          <button class="brew-btn" @click=${() => this._brewFreestyle()}>
+          <button class="brew-btn" ?disabled=${this._fav.sorting}
+            @click=${() => this._brewFreestyle()}>
             <ha-icon icon="mdi:coffee-maker-outline"></ha-icon>
             ${localize("freestyle.brew_named", { name: this._fsName })}
           </button>

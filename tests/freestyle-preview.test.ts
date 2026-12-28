@@ -165,10 +165,11 @@ describe("Freestyle bean hoppers", () => {
     return c;
   }
 
-  it("uses each coffee component's own hopper before and after scaling", () => {
+  it("uses each coffee component's own hopper before and after scaling", async () => {
     const c = coffeePair();
     expect(markup(c._renderFreestyle()).match(/>Hopper 2</g)).toHaveLength(2);
     c._brewFreestyle();
+    await Promise.resolve(); // The first service call has completed.
     changeCup(c, 180);
     c._brewFreestyle();
     expect(c.hass.callService.mock.calls.map(call => call[2])).toMatchObject([

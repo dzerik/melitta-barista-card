@@ -692,7 +692,7 @@ export function legacyIconSpec(recipe: string): IconSpec {
   const coffee = layers.some(l => l.role === "coffee");
   let foam: IconSpecFoam | null = null;
   if (profile.foam && coffee && ["#C9A87C", "#B89970", "#E8D5B7"].includes(profile.foam.color)
-      && layers.at(-1)?.role === "coffee") {
+      && layers[layers.length - 1]?.role === "coffee") {
     layers[layers.length - 1].crema = true;
     layers[layers.length - 1].fraction += profile.foam.height / fill;
     layers[layers.length - 1].ml += profile.foam.height * nominal;

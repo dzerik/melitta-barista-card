@@ -20,6 +20,7 @@ A custom Lovelace card for the [Melitta Barista Smart](https://github.com/dzerik
 - **Recipe grid** -- dynamic recipe icons show ingredient layers, fill level, foam and crema in distinct espresso cups, regular cups and tall glasses; DirectKey tiles show configured drink names and quantities
 - **Freestyle builder** -- custom drink with two components, intensity, aroma, temperature, shots, milk or froth and portion size, with a live glass preview and total volume
 - **AI Sommelier** -- bean hopper overview, favorite recipes with one-tap brew, and a "Surprise me" recipe generator (requires the integration's Sommelier feature)
+- **Favorites** -- a leading Favorites tab with your cross-profile favorite drinks: star any recipe or DirectKey tile, tap once to select and again to brew, and in edit mode reorder the tiles by drag and drop or give them a custom name and caption (requires an integration that reports `supports_favorites`)
 - **Cup statistics** -- total counter and per-recipe stats dashboard
 - **Maintenance** -- easy clean, intensive clean, descaling, evaporating, water filter management
 - **Machine settings** -- toggles and sliders for energy saving, auto bean select, rinsing, water hardness, auto-off, brew temperature
@@ -118,6 +119,7 @@ scale: 1.25
 | `show_status`      | boolean | true          | Show machine state badge and action alerts     |
 | `show_profiles`    | boolean | true          | Show user profile tabs (when >1 profile)       |
 | `show_recipes`     | boolean | true          | Show recipe selector when machine is ready     |
+| `show_favorites`   | boolean | true          | Show the Favorites tab and the star on every tile (needs integration capability `supports_favorites`) |
 | `show_freestyle`   | boolean | false         | Show freestyle drink builder                   |
 | `show_sommelier`   | boolean | false         | Show AI Sommelier section                      |
 | `show_stats`       | boolean | false         | Show cup statistics section                    |
@@ -142,6 +144,20 @@ Values outside `0.8`–`2` are clamped.
 If you have multiple Melitta machines, use the visual editor dropdown to select the desired device, or set `entity_prefix` manually.
 
 When the machine is offline, the card keeps its layout and dims the machine controls. Recipes and profiles previously seen in this browser are cached per Home Assistant user and machine. The controls become available again when live status returns. A compatible integration exposes the last confirmed readings in the card. Status shows identity, recipes show MyCoffee slots, statistics show counters, maintenance shows care progress and warnings, and settings show stored values. Additional readings appear beside their corresponding section with the time of the latest successful read or acknowledged write.
+
+### Favorites
+
+For a standard recipe or a DirectKey button, tap once to select and again to start brewing. A recipe that is already selected in Home Assistant still needs a first tap on this card. Switching tabs or machines clears the selection. The card ignores another start while a brew request is pending, including starts from Freestyle and Sommelier. If the machine does not confirm the start, check it before repeating the request.
+
+With an integration that reports the capability `supports_favorites`, every recipe and DirectKey tile shows a star. Starred drinks appear in the **Favorites** tab at the start of the profile bar and work across profiles; a machine holds up to eight favorites. The first tap on a favorite selects it, the second brews it (the `2x` tile brews two cups). Set `show_favorites: false` to hide the tab and the stars.
+
+When the card loads and the list has at least one favorite, the Favorites tab opens first; otherwise the card opens on the current profile. After that, favorites added on another device do not switch the tab. If the last favorite is removed, its tab closes and the current profile is shown. With `show_profiles: false` there is no tab bar: the favorites then appear under their own heading above the DirectKey tiles.
+
+Seeing the favorites needs read access to the machine's entities, changing and brewing them needs control access; administrator rights are not required.
+
+Each favorite shows its drink name and, above it, a caption line. By default the caption is the profile name of a DirectKey favorite; recipe favorites have none. Use the edit button below the tiles to switch to edit mode. There you can drag a tile onto another tile with mouse or touch to move it, and tap the pencil on a tile to open a dialog with a custom **Name** and **Caption** (up to 40 characters each). An empty field falls back to the automatic text, which the dialog shows as a placeholder, and **Hide caption** removes the caption line. Nothing is brewed in edit mode: the other drink tiles are locked, too, and the `2x` tile stays in place. If the list changes on another device while you drag, the drag is cancelled. Tap the button again or switch to a profile to leave edit mode.
+
+When a favorite's recipe, including its bean selection, was changed at the machine since it was starred, a hint appears next to the tile; tap it to save the current state as the favorite. The tile itself still brews. For DirectKey favorites the bean selection is only compared if the integration reports it (attribute `directkey_blends`). If the recipe or profile of a favorite does not exist on the machine, its tile is dimmed and cannot be brewed; tap the hint to remove it. A favorite whose recipe could not be read when it was added shows **Save current state** instead, and its tile saves the state rather than brewing until that is done. If a favorites action fails (for example the list is full, the machine is off or the favorite was removed on another device), a localized message appears above the tiles.
 
 ## Localization
 

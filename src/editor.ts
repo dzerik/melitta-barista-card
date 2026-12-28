@@ -23,6 +23,7 @@ const TOGGLES: ToggleOption[] = [
   { key: "show_status", defaultOn: true },
   { key: "show_profiles", defaultOn: true },
   { key: "show_recipes", defaultOn: true },
+  { key: "show_favorites", defaultOn: true },
   { key: "show_freestyle", defaultOn: false },
   { key: "show_sommelier", defaultOn: false },
   { key: "show_stats", defaultOn: false },

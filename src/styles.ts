@@ -493,6 +493,8 @@ export const cardStyles = css`
   }
   .recipe-card:hover { background: var(--mbc-tile-hover); }
   .recipe-card:active { transform: scale(0.98); }
+  /* Locked while favorites are edited; the offline fieldset dims on its own. */
+  .recipe-card[disabled], .dk-card[disabled] { opacity: .4; cursor: default; }
   .recipe-card[data-selected] {
     border-color: color-mix(in srgb, var(--mbc-text) 55%, transparent);
     background: var(--mbc-tile-selected);
@@ -524,6 +526,189 @@ export const cardStyles = css`
     .recipe-card, .dk-card { transition: none; }
     .recipe-card:active, .dk-card:active { transform: none; }
   }
+
+  /* -- Favorites: star overlay and notice -- */
+  .fav-tile-wrap {
+    position: relative;
+    display: flex;
+    min-width: 0;
+  }
+  .fav-tile-wrap > .dk-card,
+  .fav-tile-wrap > .recipe-card {
+    flex: 1;
+    min-width: 0;
+  }
+  .fav-star {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    /* The glyph stays small; the transparent button is the touch target. */
+    width: max(36px, calc(var(--mbc-scale, 1) * 36px));
+    height: max(36px, calc(var(--mbc-scale, 1) * 36px));
+    padding: 5px 0 0 7px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+    border: none;
+    background: transparent;
+    color: var(--mbc-text2);
+    font: inherit;
+    font-size: .6875em;
+    line-height: 1;
+    cursor: pointer;
+    appearance: none;
+  }
+  .fav-star[data-active] { color: var(--mbc-star, color-mix(in srgb, #f5b301 60%, var(--mbc-text))); }
+  .fav-star:disabled { opacity: .35; cursor: default; }
+  .fav-star:focus-visible { outline: 2px solid var(--mbc-text); outline-offset: -4px; border-radius: var(--mbc-radius); }
+  .fav-hint {
+    font-size: .5625em;
+    color: var(--mbc-text2);
+    text-align: center;
+    line-height: 1.25;
+  }
+  .fav-card[data-changed] { border-color: var(--mbc-star, color-mix(in srgb, #f5b301 60%, var(--mbc-text))); }
+  /* Dim the content, not the tile: the hint beside it stays readable. */
+  .fav-card[data-unavailable] { cursor: default; }
+  .fav-card[data-unavailable] > * { opacity: .45; }
+  /* The changed hint sits over the bottom of its tile as a separate button;
+     the tile reserves the room so the label stays visible. */
+  .fav-changed-wrap > .fav-card { padding-bottom: 36px; }
+  .fav-hint-btn {
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    bottom: 1px;
+    z-index: 1;
+    min-height: 32px;
+    padding: 2px 4px 6px;
+    border: none;
+    border-radius: 0 0 var(--mbc-radius) var(--mbc-radius);
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
+    appearance: none;
+  }
+  .fav-hint-btn:focus-visible { outline: 2px solid var(--mbc-text); outline-offset: -2px; }
+  .fav-grid[data-sorting] .fav-hint-btn { pointer-events: none; }
+  .fav-notice {
+    margin: 4px 12px 8px;
+    padding: 8px 12px;
+    font-size: .75em;
+    color: var(--mbc-text);
+    border: 1px solid var(--mbc-error);
+    border-radius: var(--mbc-radius);
+  }
+
+  /* -- Favorites: sort mode -- */
+  .fav-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 0 12px 8px;
+  }
+  .fav-sort-hint { font-size: .6875em; color: var(--mbc-text2); }
+  .fav-sort-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: max(36px, calc(var(--mbc-scale, 1) * 36px));
+    height: max(36px, calc(var(--mbc-scale, 1) * 36px));
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--mbc-radius);
+    background: transparent;
+    color: var(--mbc-text2);
+    cursor: pointer;
+    appearance: none;
+  }
+  .fav-sort-btn[data-active] { color: var(--mbc-text); border-color: var(--mbc-tile-border); }
+  .fav-sort-btn:focus-visible { outline: 2px solid var(--mbc-text); outline-offset: -2px; }
+  .fav-grid[data-sorting] .fav-card {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .fav-grid[data-sorting] .fav-card[data-dragging] { opacity: .5; cursor: grabbing; }
+  .fav-grid[data-sorting] .fav-card[data-drop-target] {
+    border-color: var(--mbc-text);
+    box-shadow: 0 0 0 2px var(--mbc-text);
+  }
+  .fav-grid[data-sorting] .dk-card:not(.fav-card) { opacity: .4; cursor: default; }
+
+  /* -- Favorites: caption line, pencil, name dialog -- */
+  .fav-card .fav-label {
+    flex-direction: column;
+    gap: 1px;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .fav-caption, .fav-name {
+    display: block;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fav-caption { font-weight: 400; }
+  .fav-edit-btn {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 3;
+    width: max(36px, calc(var(--mbc-scale, 1) * 36px));
+    height: max(36px, calc(var(--mbc-scale, 1) * 36px));
+    padding: 5px 7px 0 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    border: none;
+    background: transparent;
+    color: var(--mbc-text);
+    cursor: pointer;
+    appearance: none;
+  }
+  .fav-edit-btn:focus-visible { outline: 2px solid var(--mbc-text); outline-offset: -4px; border-radius: var(--mbc-radius); }
+  /* The shared dialog tints are fixed white and vanish on light themes. */
+  .fav-edit-dialog {
+    --mbc-border: var(--mbc-tile-border);
+    --mbc-surface: var(--mbc-tile-surface);
+    --mbc-surface-hover: var(--mbc-tile-hover);
+  }
+  .fav-edit-body { display: flex; flex-direction: column; gap: 12px; }
+  .fav-field { display: flex; flex-direction: column; gap: 4px; }
+  .fav-field-label { font-size: .75em; color: var(--mbc-text2); }
+  .fav-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--mbc-border);
+    background: var(--mbc-surface);
+    color: var(--mbc-text);
+    font: inherit;
+    font-size: .85em;
+  }
+  .fav-input:disabled { opacity: .4; }
+  .fav-input:focus-visible { outline: 2px solid var(--mbc-text); outline-offset: -1px; }
+  .fav-hide-btn {
+    align-self: flex-start;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--mbc-border);
+    background: transparent;
+    color: var(--mbc-text2);
+    font: inherit;
+    font-size: .75em;
+    cursor: pointer;
+  }
+  .fav-hide-btn[data-active] { color: var(--mbc-text); background: var(--mbc-surface); }
 
   /* -- Brew button -- */
   .brew-btn {

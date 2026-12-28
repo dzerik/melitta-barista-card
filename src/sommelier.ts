@@ -7,6 +7,7 @@ import { SOM_FAVORITES_LIMIT } from "./const";
 import { localize, setLanguage } from "./localize/localize";
 import { displayNameFor } from "./format";
 import * as api from "./api";
+import { BrewGuard } from "./brew-guard";
 import type { SommelierFavorite, SommelierHoppers, SommelierQuickRecipe } from "./types";
 import {
   buildBrewPlan,
@@ -59,6 +60,7 @@ interface WizardState {
 @customElement("mbc-sommelier")
 export class MbcSommelier extends LitElement {
   @property({ attribute: false }) public hass!: HomeAssistant;
+  @property({ attribute: false }) public brewGuard = new BrewGuard();
 
   @state() private _favorites: SommelierFavorite[] = [];
   @state() private _hoppers: SommelierHoppers = { hopper1: null, hopper2: null };
@@ -124,8 +126,10 @@ export class MbcSommelier extends LitElement {
     }
   }
 
+  // The card sets `inert` on this element while favorites are being edited.
+
   private async _brewRecipe(recipe: SommelierQuickRecipe): Promise<void> {
-    if (!this.hass) return;
+    if (!this.hass || this.inert || this.brewGuard.busy) return;
     // Multi-phase or manual-step recipes must not one-shot brew: the pauses
     // (attach milk, add syrup, ...) are part of the recipe.
     if (needsWizard(recipe)) {
@@ -133,7 +137,7 @@ export class MbcSommelier extends LitElement {
       return;
     }
     try {
-      await api.somBrew(this.hass, recipe.id);
+      await this.brewGuard.run(() => api.somBrew(this.hass, recipe.id));
       this._quickRecipe = null;
     } catch (e) {
       console.error("[melitta-card] Brew failed:", e);
@@ -142,13 +146,13 @@ export class MbcSommelier extends LitElement {
   }
 
   private async _brewFavorite(fav: SommelierFavorite): Promise<void> {
-    if (!this.hass) return;
+    if (!this.hass || this.inert || this.brewGuard.busy) return;
     if (needsWizard(fav)) {
       this._openWizard(fav.name, { favoriteId: fav.id }, fav);
       return;
     }
     try {
-      await api.somBrewFavorite(this.hass, fav.id);
+      await this.brewGuard.run(() => api.somBrewFavorite(this.hass, fav.id));
       // Update brew count locally
       this._favorites = this._favorites.map(f =>
         f.id === fav.id ? { ...f, brew_count: (f.brew_count ?? 0) + 1 } : f
@@ -202,12 +206,12 @@ export class MbcSommelier extends LitElement {
 
   private async _wizardBrew(): Promise<void> {
     const w = this._wizard;
-    if (!w || !this.hass || w.brewing) return;
+    if (!w || !this.hass || w.brewing || w.phaseRunning || this.inert || this.brewGuard.busy) return;
     const step = w.plan[w.index];
     if (step.kind !== "brew") return;
     this._wizard = { ...w, brewing: true };
     try {
-      await api.somBrewPhase(this.hass, w.target, step.phaseIndex);
+      await this.brewGuard.run(() => api.somBrewPhase(this.hass, w.target, step.phaseIndex));
       if (w.index + 1 >= w.plan.length) {
         this._wizardClose(true);
       } else {

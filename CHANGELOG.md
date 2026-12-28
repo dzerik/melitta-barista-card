@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.18.0] — 2026-12-28
+
+- Require a local selection even for the current recipe in Home Assistant. Clear it on machine and tab changes. Share a pending request guard across brew controls, including Freestyle and Sommelier.
+- Keep error feedback visible while brewing or cleaning. Stop subscriptions when the dashboard closes. Prefer factory slot IDs over drink names when comparing recipes.
+
+- Add favorites. Every recipe and DirectKey tile shows a star that adds the drink to a list of up to eight favorites per machine, shown in a **Favorites** tab at the start of the profile bar and shared across profiles. The first tap on a favorite selects it, the second brews it, and the `2x` tile brews two cups. Requires an integration that reports `supports_favorites`; set `show_favorites: false` to hide the tab and the stars.
+- Edit favorites. The button below the Favorites tiles switches to edit mode, where tiles can be reordered by drag and drop with mouse or touch and nothing is brewed anywhere on the card. The pencil on a tile opens a dialog for a custom name and a caption line above the name (by default the profile name of a DirectKey favorite). An empty field falls back to the automatic text, and the caption can be hidden.
+- Show a hint on a favorite whose recipe was changed at the machine; tapping it saves the current state, while the tile itself stays brewable. A favorite whose recipe or profile does not exist on the machine is dimmed, cannot be brewed and can be removed from its hint. Failed favorites actions show a localized message above the tiles.
+- Ignore the repeats of a held Enter key on all buttons of the card. A held key could select a drink and brew it.
+- Clear the selected DirectKey tile when the profile changes. It stayed selected, so a single tap brewed the drink of the new profile.
+
 ## [2.17.0] — 2026-12-27
 
 - Keep confirmed readings visible while the machine is offline. Controls are dimmed and locked or can be hidden in the editor. Show reported care reminders and highlight matching actions.

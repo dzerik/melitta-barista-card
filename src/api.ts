@@ -6,6 +6,7 @@ import type { HomeAssistant } from "custom-card-helpers";
 import { freestyleHoppers, type ResolvedParameters } from "./contract-wiring";
 import { SERVICE_DOMAIN } from "./const";
 import { toServicePayload, type RecipeComponents } from "./recipe";
+import type { FavoriteSource, FavoritesPayload } from "./favorites";
 import type { SommelierFavorite, SommelierHoppers, SommelierQuickRecipe } from "./types";
 
 export function pressButton(hass: HomeAssistant, prefix: string, suffix: string): Promise<unknown> {
@@ -163,4 +164,86 @@ export async function fetchDirectKeyIcons(
   } catch {
     return {};
   }
+}
+
+// -- Cross-profile favorites (melitta_barista/favorites/*) -------------------
+
+const FAV = "melitta_barista/favorites";
+
+interface FavoritesConnection {
+  subscribeMessage?: (
+    cb: (e: FavoritesPayload) => void, msg: object, options?: { resubscribe?: boolean },
+  ) => Promise<() => unknown>;
+  addEventListener?: (type: string, cb: () => void) => void;
+  removeEventListener?: (type: string, cb: () => void) => void;
+}
+
+/** The websocket connection behind `hass`; its identity changes with a new login. */
+export const favConnection = (hass: HomeAssistant): FavoritesConnection | undefined =>
+  (hass as unknown as { connection?: FavoritesConnection }).connection;
+
+/**
+ * Live favorites feed. Rejects with the server error (e.g. `unknown_command`
+ * while HA is still starting); without a connection the unsubscribe is a no-op.
+ * No automatic resubscribe: the library would retry once without error
+ * handling after a reconnect, so the caller resubscribes on `onConnectionReady`.
+ * The returned unsubscribe never throws or rejects.
+ */
+export async function subscribeFavorites(
+  hass: HomeAssistant, entryId: string, onPayload: (p: FavoritesPayload) => void,
+): Promise<() => void> {
+  const conn = favConnection(hass);
+  if (!conn?.subscribeMessage) return () => {};
+  const unsub = await conn.subscribeMessage(
+    onPayload, { type: `${FAV}/subscribe`, entry_id: entryId }, { resubscribe: false },
+  );
+  return () => {
+    try {
+      Promise.resolve(unsub()).catch(() => { /* socket already gone */ });
+    } catch { /* socket already gone */ }
+  };
+}
+
+/** Call `onReady` whenever the websocket is back after a reconnect; returns the remover. */
+export function onConnectionReady(hass: HomeAssistant, onReady: () => void): () => void {
+  const conn = favConnection(hass);
+  if (!conn?.addEventListener || !conn.removeEventListener) return () => {};
+  const listener = () => onReady();
+  conn.addEventListener("ready", listener);
+  return () => conn.removeEventListener?.("ready", listener);
+}
+
+export function addFavorite(hass: HomeAssistant, entryId: string, source: FavoriteSource): Promise<unknown> {
+  return hass.callWS({ type: `${FAV}/add`, entry_id: entryId, source });
+}
+
+export function removeFavorite(hass: HomeAssistant, entryId: string, id: string): Promise<unknown> {
+  return hass.callWS({ type: `${FAV}/remove`, entry_id: entryId, favorite_id: id });
+}
+
+export function reorderFavorites(
+  hass: HomeAssistant, entryId: string, ids: string[], revision: string,
+): Promise<unknown> {
+  return hass.callWS({ type: `${FAV}/reorder`, entry_id: entryId, favorite_ids: ids, revision });
+}
+
+export function refreshFavoriteSnapshot(hass: HomeAssistant, entryId: string, id: string): Promise<unknown> {
+  return hass.callWS({ type: `${FAV}/refresh_snapshot`, entry_id: entryId, favorite_id: id });
+}
+
+export function brewFavorite(
+  hass: HomeAssistant, entryId: string, id: string, twoCups: boolean,
+): Promise<unknown> {
+  return hass.callWS({ type: `${FAV}/brew`, entry_id: entryId, favorite_id: id, two_cups: twoCups });
+}
+
+/**
+ * Own drink name and caption; null = automatic, caption "" = hidden. The server
+ * rejects an outdated `revision` (`stale_revision`).
+ */
+export function setFavoriteLabel(
+  hass: HomeAssistant, entryId: string, id: string, name: string | null, caption: string | null,
+  revision: string,
+): Promise<unknown> {
+  return hass.callWS({ type: `${FAV}/label`, entry_id: entryId, favorite_id: id, name, caption, revision });
 }

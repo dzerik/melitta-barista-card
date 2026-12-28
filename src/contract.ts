@@ -332,6 +332,8 @@ export interface UiContract {
     supports_factory_reset: boolean;
     supports_brew_overrides: boolean;
     supports_freestyle: boolean;
+    /** Absent on integrations without cross-profile favorites. */
+    supports_favorites?: boolean;
     my_coffee_slots: number;
     strength_levels: number;
     has_aroma_balance: boolean;

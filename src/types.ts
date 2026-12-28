@@ -6,6 +6,7 @@ export interface MelittaCardConfig {
   show_status?: boolean;
   show_recipes?: boolean;
   show_profiles?: boolean;
+  show_favorites?: boolean;
   show_freestyle?: boolean;
   show_sommelier?: boolean;
   show_settings?: boolean;
@@ -30,6 +31,9 @@ export interface ConfiguredRecipe {
 export interface DirectKeyRecipe {
   category: number;
   configured_recipe?: ConfiguredRecipe;
+  /** Bean selection from `directkey_blends`; null = default hopper, absent = unknown. */
+  c1_blend?: string | null;
+  c2_blend?: string | null;
   c1_process: string;
   c1_intensity: string;
   c1_aroma: string;

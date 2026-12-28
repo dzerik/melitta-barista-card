@@ -188,6 +188,16 @@ function readConfiguredRecipe(value: unknown): ConfiguredRecipe | undefined {
   return { type: value.type, name: value.name, name_key: value.name_key };
 }
 
+/** Bean selection of one slot; a value that is neither token nor null stays unknown. */
+function readBlends(value: unknown): Pick<DirectKeyRecipe, "c1_blend" | "c2_blend"> {
+  if (!isRecord(value)) return {};
+  const known = (v: unknown): v is string | null => v === null || typeof v === "string";
+  return {
+    ...(known(value.c1) ? { c1_blend: value.c1 } : {}),
+    ...(known(value.c2) ? { c2_blend: value.c2 } : {}),
+  };
+}
+
 /**
  * Parse the frozen `directkey_recipes` profile-select attribute into
  * token-keyed per-profile recipe maps.
@@ -212,15 +222,21 @@ export function parseDirectKeyData(
   const activeProfile = (attributes[activeProfileAttribute] as number) ?? 0;
   if (!rawDk) return null;
   const drinks = isRecord(attributes.directkey_drinks) ? attributes.directkey_drinks : {};
+  const blends = isRecord(attributes.directkey_blends) ? attributes.directkey_blends : {};
   const profiles: DirectKeyData["profiles"] = {};
   for (const [pidStr, categories] of Object.entries(rawDk)) {
     const pid = Number(pidStr);
     const profileDrinks = isRecord(drinks[pidStr]) ? drinks[pidStr] : {};
+    const profileBlends = isRecord(blends[pidStr]) ? blends[pidStr] : {};
     profiles[pid] = {};
     for (const [dName, recipe] of Object.entries(categories as Record<string, DirectKeyRecipe>)) {
       const key = DIRECTKEY_DISPLAY_TO_KEY[dName] || dName;
       const configured = readConfiguredRecipe(profileDrinks[key]);
-      profiles[pid][key] = configured ? { ...recipe, configured_recipe: configured } : recipe;
+      profiles[pid][key] = {
+        ...recipe,
+        ...(configured ? { configured_recipe: configured } : {}),
+        ...readBlends(profileBlends[key]),
+      };
     }
   }
   return { activeProfile, profiles };
