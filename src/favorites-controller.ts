@@ -25,6 +25,12 @@ const NOTICE_MS = 6000;
 const RETRY_MS = [2000, 5000, 15000, 30000, 60000];
 /** Subscribe errors that waiting does not fix. */
 const FINAL_ERRORS: unknown[] = ["unsupported", "unauthorized"];
+/** Error codes that share the message of another one. */
+const ERROR_ALIAS: Record<string, string> = {
+  stale_revision: "invalid_order", // both: someone else changed the list first
+  client_not_ready: "no_device",
+  entry_not_found: "no_device",
+};
 
 export interface EditDraft {
   id: string;
@@ -54,6 +60,13 @@ export class FavoritesController {
   private _gen = 0;
   private _hass: HomeAssistant | undefined;
   private _key: string | null = null;
+  /** User and connection of the feed; another login must not see the old list. */
+  private _userId: string | undefined;
+  private _conn: unknown;
+  /** Running brew request; null when none. */
+  private _brewRequest: object | null = null;
+  /** List revision a drag started with. */
+  private _dragRevision: string | null = null;
   private _unsub: (() => void) | null = null;
   private _noticeTimer: ReturnType<typeof setTimeout> | null = null;
   /** Bumped per subscribe attempt; only the newest one may deliver. */
@@ -64,13 +77,17 @@ export class FavoritesController {
 
   constructor(private readonly _requestUpdate: () => void) {}
 
-  /** Idempotent: call on every update; only an entry/enabled change acts. */
+  /** Idempotent: call on every update; only an entry, user, connection or enabled change acts. */
   connect(hass: HomeAssistant | undefined, entryId: string | null | undefined, enabled: boolean): void {
     this._hass = hass;
     const key = enabled && hass && entryId ? entryId : null;
-    if (key === this._key) return;
+    const userId = hass?.user?.id;
+    const conn = hass ? api.favConnection(hass) : undefined;
+    if (key === this._key && (key === null || (userId === this._userId && conn === this._conn))) return;
     this._teardown();
     this._key = key;
+    this._userId = userId;
+    this._conn = conn;
     this._resetState();
     if (key === null || !hass) return;
     const gen = this._gen;
@@ -81,7 +98,8 @@ export class FavoritesController {
   /**
    * One subscribe attempt. A failure (e.g. HA still starting) retries with
    * backoff while entry and enabled stay the same; until then the tab and
-   * stars stay hidden. `FINAL_ERRORS` are not retried.
+   * stars stay hidden. `FINAL_ERRORS` are not retried and drop the list of an
+   * earlier feed, e.g. when access was revoked during a reconnect.
    */
   private _subscribe(gen: number): void {
     const hass = this._hass;
@@ -98,7 +116,12 @@ export class FavoritesController {
       this._retries = 0;
       this._unsub = unsub;
     }, (err: unknown) => {
-      if (!live() || FINAL_ERRORS.includes((err as { code?: unknown } | null)?.code)) return;
+      if (!live()) return;
+      if (FINAL_ERRORS.includes((err as { code?: unknown } | null)?.code)) {
+        this._resetState();
+        this._requestUpdate();
+        return;
+      }
       const delay = RETRY_MS[Math.min(this._retries, RETRY_MS.length - 1)];
       this._retries++;
       this._retryTimer = setTimeout(() => {
@@ -191,7 +214,15 @@ export class FavoritesController {
     if (this.sorting) return; // sort mode never brews
     if (isUnavailable(this.favorites.find((f) => f.id === id))) return;
     if (this.selectedId !== id) { this.select(id); return; }
-    this._call((hass, entryId) => api.brewFavorite(hass, entryId, id, twoCups));
+    if (this._brewRequest) return; // one drink per answer from the machine
+    this._call(async (hass, entryId) => {
+      const request = this._brewRequest = {};
+      try {
+        await api.brewFavorite(hass, entryId, id, twoCups);
+      } finally {
+        if (this._brewRequest === request) this._brewRequest = null;
+      }
+    });
   }
 
   accept(id: string): void {
@@ -202,8 +233,11 @@ export class FavoritesController {
     this._call((hass, entryId) => api.removeFavorite(hass, entryId, id));
   }
 
+  /** Drop of the running drag; `ids` and the revision both stem from its start. */
   reorder(ids: string[]): void {
-    this._call((hass, entryId) => api.reorderFavorites(hass, entryId, ids, this.payload?.revision ?? ""));
+    const revision = this._dragRevision;
+    if (this.dragId === null || revision === null) return;
+    this._call((hass, entryId) => api.reorderFavorites(hass, entryId, ids, revision));
   }
 
   private _call(fn: (hass: HomeAssistant, entryId: string) => Promise<unknown>): void {
@@ -219,8 +253,9 @@ export class FavoritesController {
     this._requestUpdate();
   }
 
-  /** A profile tab was tapped (the card switches the profile if needed). */
+  /** A profile tab was tapped (the card switches the profile if needed); ends edit mode. */
   leaveTab(): void {
+    this._endSorting();
     this.tabActive = false;
     this.tabTouched = true;
     this._requestUpdate();
@@ -271,16 +306,28 @@ export class FavoritesController {
   }
 
   toggleSorting(): void {
-    this.sorting = !this.sorting;
+    const sorting = !this.sorting;
+    this._endSorting();
+    this.sorting = sorting;
+    this._requestUpdate();
+  }
+
+  private _endSorting(): void {
+    this.sorting = false;
     this.editDraft = null;
+    this._clearDrag();
+  }
+
+  private _clearDrag(): void {
     this.dragId = null;
     this.dropIndex = null;
-    this._requestUpdate();
+    this._dragRevision = null;
   }
 
   dragStart(id: string): void {
     this.dragId = id;
     this.dropIndex = null;
+    this._dragRevision = this.payload?.revision ?? null;
     this._requestUpdate();
   }
 
@@ -293,8 +340,7 @@ export class FavoritesController {
   /** Drop, pointercancel and leaving the mode all end here. */
   dragEnd(): void {
     if (this.dragId === null && this.dropIndex === null) return;
-    this.dragId = null;
-    this.dropIndex = null;
+    this._clearDrag();
     this._requestUpdate();
   }
 
@@ -307,8 +353,7 @@ export class FavoritesController {
   private _describe(err: unknown): string {
     const e = err as { code?: unknown; message?: unknown } | null;
     const raw = typeof e?.code === "string" ? e.code : null;
-    // Both mean: someone else changed the list first.
-    const code = raw === "stale_revision" ? "invalid_order" : raw;
+    const code = raw === null ? null : ERROR_ALIAS[raw] ?? raw;
     const known = code ? localizeOptional(`favorites.error.${code}`) : undefined;
     if (known) return known;
     const message = typeof e?.message === "string" && e.message ? e.message : String(code ?? "");
@@ -330,6 +375,9 @@ export class FavoritesController {
 
   private _onPayload(p: FavoritesPayload): void {
     this._followRevision(p);
+    // The dragged order is outdated: dropping it would undo the other change.
+    const dragLost = this.dragId !== null && p.revision !== this._dragRevision;
+    if (dragLost) this._clearDrag();
     this.payload = p;
     // Only the very first list may move the user; later ones (e.g. from
     // another device) never do, even if the first one was empty.
@@ -338,11 +386,9 @@ export class FavoritesController {
     if (p.favorites.length === 0) {
       this.tabActive = false;
       this.selectedId = null;
-      this.sorting = false;
-      this.dragId = null;
-      this.dropIndex = null;
-      this.editDraft = null;
+      this._endSorting();
     } else {
+      if (dragLost) this._setNotice(localize("favorites.error.invalid_order"));
       if (this.editDraft && !p.favorites.some((f) => f.id === this.editDraft!.id)) this.editDraft = null;
       if (first && !this.tabTouched) this.tabActive = true;
       const selected = p.favorites.find((f) => f.id === this.selectedId);
@@ -386,11 +432,9 @@ export class FavoritesController {
     this.tabTouched = false;
     this.initialSwitchDone = false;
     this.selectedId = null;
-    this.sorting = false;
-    this.dragId = null;
-    this.dropIndex = null;
+    this._endSorting();
     this.notice = null;
-    this.editDraft = null;
+    this._brewRequest = null;
   }
 }
 

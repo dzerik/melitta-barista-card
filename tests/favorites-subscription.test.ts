@@ -89,6 +89,60 @@ describe("favorites subscription recovery", () => {
     expect(t.subscribeMessage).toHaveBeenCalledOnce();
   });
 
+  it("drops the list and selection when a reconnect is denied", async () => {
+    const t = connection();
+    t.subscribeMessage.mockResolvedValueOnce(vi.fn());
+    const update = vi.fn();
+    const c = new FavoritesController(update);
+    c.connect(t.hass, "e1", true);
+    await flush();
+    t.subscribeMessage.mock.calls[0][0](payload(["a"]));
+    c.select("a"); c.toggleSorting(); c.openEdit("a");
+    update.mockClear();
+    t.subscribeMessage.mockImplementation(() => fail("unauthorized"));
+    t.fire("ready");
+    await flush();
+    expect(c.favorites).toEqual([]);
+    expect([c.selectedId, c.sorting, c.editDraft, c.tabActive]).toEqual([null, false, null, false]);
+    expect(update).toHaveBeenCalled();
+  });
+
+  it("a temporary error after a reconnect keeps the list", async () => {
+    const t = connection();
+    t.subscribeMessage.mockResolvedValueOnce(vi.fn());
+    const c = new FavoritesController(() => {});
+    c.connect(t.hass, "e1", true);
+    await flush();
+    t.subscribeMessage.mock.calls[0][0](payload(["a"]));
+    t.subscribeMessage.mockImplementation(() => fail("client_not_ready"));
+    t.fire("ready");
+    await flush();
+    expect(c.favorites).toHaveLength(1);
+  });
+
+  it.each(["user", "connection"])("starts over when the %s changes for the same entry", async (what) => {
+    const t = connection();
+    const unsub = vi.fn();
+    t.subscribeMessage.mockResolvedValue(unsub);
+    const c = new FavoritesController(() => {});
+    c.connect({ connection: t.conn, user: { id: "u1" } } as never, "e1", true);
+    await flush();
+    t.subscribeMessage.mock.calls[0][0](payload(["a"]));
+    // A fresh hass object with the same user and connection changes nothing.
+    c.connect({ connection: t.conn, user: { id: "u1" } } as never, "e1", true);
+    expect(c.favorites).toHaveLength(1);
+    const next = connection();
+    next.subscribeMessage.mockResolvedValue(vi.fn());
+    c.connect((what === "user"
+      ? { connection: t.conn, user: { id: "u2" } }
+      : { connection: next.conn, user: { id: "u1" } }) as never, "e1", true);
+    await flush();
+    expect(c.favorites).toEqual([]);
+    expect(unsub).toHaveBeenCalledOnce();
+    expect(what === "user" ? t.subscribeMessage : next.subscribeMessage)
+      .toHaveBeenCalledTimes(what === "user" ? 2 : 1);
+  });
+
   it("subscribes anew on 'ready' and drops the old feed without unsubscribing it on the new socket", async () => {
     const t = connection();
     const oldUnsub = vi.fn();

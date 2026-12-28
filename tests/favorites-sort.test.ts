@@ -225,7 +225,7 @@ describe("FavoritesController in sort mode", () => {
     c.connect({ callWS, connection: { subscribeMessage }, locale: { language: "en" } } as never, "e1", true);
     await flush();
     subscribeMessage.mock.calls[0][0](payload(["a", "b", "c"]));
-    return { c, callWS, update, deliver: (ids: string[]) => subscribeMessage.mock.calls[0][0](payload(ids)) };
+    return { c, callWS, update, subscribeMessage, deliver: (ids: string[]) => subscribeMessage.mock.calls[0][0](payload(ids)) };
   }
   const reorderCalls = (callWS: ReturnType<typeof vi.fn>) =>
     callWS.mock.calls.map((x) => x[0]).filter((m) => String(m.type).endsWith("/reorder"));
@@ -241,7 +241,7 @@ describe("FavoritesController in sort mode", () => {
   it("drop sends the new order with the current revision", async () => {
     const { c, callWS } = await setup();
     c.toggleSorting();
-    c.reorder(["b", "c", "a"]);
+    c.dragStart("a"); c.reorder(["b", "c", "a"]); c.dragEnd();
     await flush();
     expect(reorderCalls(callWS)).toEqual([
       expect.objectContaining({ entry_id: "e1", favorite_ids: ["b", "c", "a"], revision: "rev-9" }),
@@ -252,7 +252,7 @@ describe("FavoritesController in sort mode", () => {
     const { c, callWS, deliver } = await setup();
     c.toggleSorting();
     callWS.mockRejectedValueOnce({ code: "invalid_order" });
-    c.reorder(["b", "c", "a"]);
+    c.dragStart("a"); c.reorder(["b", "c", "a"]); c.dragEnd();
     await flush();
     expect(c.notice).toBe("The favorites changed elsewhere. Please try again.");
     expect(c.sorting).toBe(true);
@@ -260,6 +260,41 @@ describe("FavoritesController in sort mode", () => {
     deliver(["c", "a", "b"]);
     expect(c.favorites.map((f) => f.id)).toEqual(["c", "a", "b"]);
     expect(c.sorting).toBe(true);
+  });
+
+  it("another user's change cancels the running drag instead of being overwritten", async () => {
+    const { c, callWS, subscribeMessage } = await setup();
+    const push = (ids: string[], revision: string) =>
+      subscribeMessage.mock.calls[0][0]({ ...payload(ids), revision });
+    push(["a", "b", "c"], "1");
+    c.toggleSorting();
+    c.dragStart("a"); c.dragOver(2);
+    push(["a", "c", "b"], "2");
+    expect(c.dragId).toBeNull();
+    expect(c.sorting).toBe(true);
+    expect(c.notice).toBe("The favorites changed elsewhere. Please try again.");
+    c.reorder(["c", "a", "b"]); // the drop of the lost drag
+    await flush();
+    expect(reorderCalls(callWS)).toEqual([]);
+    // The next drag works on the new list.
+    c.dragStart("a"); c.reorder(["c", "b", "a"]);
+    await flush();
+    expect(reorderCalls(callWS)).toEqual([expect.objectContaining({ revision: "2" })]);
+  });
+
+  it("a refresh with the same revision (machine reconnected) keeps the drag", async () => {
+    const { c, deliver } = await setup();
+    c.toggleSorting(); c.dragStart("a");
+    deliver(["a", "b", "c"]);
+    expect(c.dragId).toBe("a");
+    expect(c.notice).toBeNull();
+  });
+
+  it("switching to a profile tab ends edit mode, so its tiles can brew", async () => {
+    const { c } = await setup();
+    c.toggleSorting(); c.dragStart("a");
+    c.leaveTab();
+    expect([c.sorting, c.dragId]).toEqual([false, null]);
   });
 
   it("drag state follows start/over/end and is reset by dragEnd (also for pointercancel)", async () => {
@@ -352,9 +387,9 @@ describe("FavoritesController edit dialog", () => {
   it("save maps empty to null and hidden to the empty string", async () => {
     const { c, labelCalls } = await setup();
     c.openEdit("b");
-    c.setDraft({ name: "  ", caption: "Patric" });
+    c.setDraft({ name: "  ", caption: "Ben" });
     c.saveEdit(); await flush();
-    expect(labelCalls()).toEqual([{ type: "melitta_barista/favorites/label", entry_id: "e1", favorite_id: "b", name: null, caption: "Patric", revision: "r" }]);
+    expect(labelCalls()).toEqual([{ type: "melitta_barista/favorites/label", entry_id: "e1", favorite_id: "b", name: null, caption: "Ben", revision: "r" }]);
     expect(c.editDraft).toBeNull();
     c.openEdit("a");
     c.saveEdit(); await flush();

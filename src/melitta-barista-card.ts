@@ -37,7 +37,7 @@ import { renderRecipes, renderProfileTabs } from "./sections/recipes";
 import { renderFavorites, renderFavoriteIcon } from "./sections/favorites";
 import { renderFavoriteEditDialog } from "./sections/favorite-edit-dialog";
 import { FavoritesController, favoritesView, profileModel } from "./favorites-controller";
-import { recipeSourceForName, supportsFavorites, type DirectKeyCategory } from "./favorites";
+import { recipeCatalogName, recipeSourceForName, supportsFavorites, type DirectKeyCategory } from "./favorites";
 import { renderReadings, visibleReadings } from "./sections/retained";
 import { careNotices } from "./care-notices";
 import { CareArm, careTarget, pressCareAction, type CareTargetContext } from "./care-start";
@@ -179,7 +179,8 @@ export class MelittaBaristaCard extends LitElement {
   private _dkModelFor: UiContract | null = null;
   private _dkModelCached: DirectKeyModel | null = null;
   private _fav = new FavoritesController(() => this.requestUpdate());
-  private _favProfilesCache: ReturnType<typeof profileModel> | null = null;
+  private _favProfilesCache:
+    (ReturnType<typeof profileModel> & { tabs: ReturnType<typeof buildProfileTabs> | null }) | null = null;
 
   private _dkModel(): DirectKeyModel {
     if (this._dkModelCached === null || this._dkModelFor !== this._contract) {
@@ -631,6 +632,7 @@ export class MelittaBaristaCard extends LitElement {
   // -- Actions --
 
   private _brew(): void {
+    if (this._fav.sorting) return;
     const prefix = this._getPrefix();
     if (!prefix) return;
     api.pressButton(this.hass, prefix, "brew");
@@ -643,12 +645,14 @@ export class MelittaBaristaCard extends LitElement {
   }
 
   private _brewDirectkey(category: string): void {
+    if (this._fav.sorting) return;
     const prefix = this._getPrefix();
     if (!prefix) return;
     api.brewDirectkey(this.hass, prefix, category, this._twoCups);
   }
 
   private _brewFreestyle(): void {
+    if (this._fav.sorting) return;
     const prefix = this._getPrefix();
     if (!prefix) return;
     const params = resolveParameters(this._contract);
@@ -777,6 +781,14 @@ export class MelittaBaristaCard extends LitElement {
     if (!event.composedPath().some(node => node instanceof Element && node.matches("button.action-alert"))) {
       this._careArm.disarm();
     }
+  }
+
+  /** A held Enter key clicks a button over and over, so the second click would brew. */
+  @eventOptions({ capture: true })
+  private _captureKeyRepeat(event: KeyboardEvent): void {
+    if (!event.repeat || event.key !== "Enter") return;
+    const target = event.composedPath()[0] as Partial<Element> | undefined;
+    if (target?.closest?.("button")) event.preventDefault();
   }
 
   private _pressCareAction(action: string): void {
@@ -910,7 +922,8 @@ export class MelittaBaristaCard extends LitElement {
     const showMenu = offline || st.isReady;
     const notices = careNotices(this.hass, this._entity("sensor", "connection")?.attributes.entry_id, this._tokens?.info_messages ?? []);
 
-    return html`<ha-card style=${this._scaleStyle()} ?data-offline=${offline} @click=${this._captureCareClick}>
+    return html`<ha-card style=${this._scaleStyle()} ?data-offline=${offline}
+      @click=${this._captureCareClick} @keydown=${this._captureKeyRepeat}>
       ${showHeader ? renderHeader(cardName, !offline && st.isConnected, brandBadge) : nothing}
 
       ${offline ? renderOfflineBody() : this._config.show_status && !brewing ? renderStatus(st) : nothing}
@@ -955,7 +968,7 @@ export class MelittaBaristaCard extends LitElement {
         : nothing}
 
       ${this._config.show_sommelier
-        ? html`<mbc-sommelier .hass=${this.hass}></mbc-sommelier>`
+        ? html`<mbc-sommelier .hass=${this.hass} ?inert=${this._fav.sorting}></mbc-sommelier>`
         : nothing}
 
       </fieldset>`}
@@ -978,30 +991,13 @@ export class MelittaBaristaCard extends LitElement {
 
   private _renderProfileTabs() {
     const options = this._profileOptions();
-    const model = this._dkModel();
-    const prefix = this._getPrefix();
-    if (model.profiles !== null && prefix) {
-      // Contract mode (§9.3.6 rule 4): slots and visibility from the served
-      // bindings resolved against live entity state; the fewer-than-2 gate
-      // matches the legacy options gate below.
-      const slots = resolveProfileSlots(model.profiles, (domain, suffix) =>
-        this._menu.display(this._entity(domain, suffix), this._offline)?.state);
-      const tabs = buildProfileTabs(slots, options, this._selectedProfile());
-      const favoritesTab = this._favoritesTabProps();
-      if (tabs.length + (favoritesTab ? 1 : 0) <= 1) return nothing;
-      return renderProfileTabs({
-        options,
-        selected: this._selectedProfile(),
-        tabs,
-        favoritesTab,
-        onSelect: (slot) => this._onProfileTab(slot),
-      });
-    }
+    const { tabs, count } = this._favProfiles();
     const favoritesTab = this._favoritesTabProps();
-    if (options.length + (favoritesTab ? 1 : 0) <= 1) return nothing; // 2.7.0 gate (moved here)
+    if (count + (favoritesTab ? 1 : 0) <= 1) return nothing; // a single tab is no choice
     return renderProfileTabs({
       options,
       selected: this._selectedProfile(),
+      tabs: tabs ?? undefined,
       favoritesTab,
       onSelect: (slot) => this._onProfileTab(slot),
     });
@@ -1015,7 +1011,12 @@ export class MelittaBaristaCard extends LitElement {
       this._config?.show_favorites !== false && supportsFavorites(this._contract));
   }
 
-  /** Slots are resolved once per render pass (cache dropped by render and willUpdate). */
+  /**
+   * Profile tabs with their count and names, shared by the tab bar and the
+   * favorites. Contract mode (§9.3.6 rule 4) resolves slots and visibility from
+   * the served bindings against live entity state; `tabs` is null in legacy mode.
+   * Resolved once per render pass (cache dropped by render and willUpdate).
+   */
   private _favProfiles() {
     if (this._favProfilesCache) return this._favProfilesCache;
     const model = this._dkModel();
@@ -1025,7 +1026,7 @@ export class MelittaBaristaCard extends LitElement {
         this._menu.display(this._entity(domain, suffix), this._offline)?.state),
       options, this._selectedProfile())
       : null;
-    return (this._favProfilesCache = profileModel(tabs, options));
+    return (this._favProfilesCache = { tabs, ...profileModel(tabs, options) });
   }
 
   private _favoritesTabProps() {
@@ -1085,7 +1086,7 @@ export class MelittaBaristaCard extends LitElement {
       twoCups: this._twoCups,
       withHeading: !tab,
       onToggleTwoCups: () => { this._twoCups = !this._twoCups; },
-      renderIcon: (f, size, uid) => renderFavoriteIcon(f, view.autoLabels[f.id], size, uid, {
+      renderIcon: (f, size, uid) => renderFavoriteIcon(f, recipeCatalogName(f, this._contract) ?? view.autoLabels[f.id], size, uid, {
         dkIcons: this._dkIcons, cupStyle: this._config.cup_style,
         recipeIcon: (name, sz, id) => this._renderRecipeIcon(name, sz, id),
       }),
@@ -1129,6 +1130,7 @@ export class MelittaBaristaCard extends LitElement {
       cupStyle: this._config.cup_style,
       selected: this._selectedDk,
       twoCups: this._twoCups,
+      locked: this._fav.sorting,
       onCardClick: (cat) => this._handleDkClick(cat),
       onLongPressStart: (cat, recipe) => this._startDkLongPress(cat, recipe),
       onLongPressCancel: () => this._cancelDkLongPress(),
@@ -1154,6 +1156,7 @@ export class MelittaBaristaCard extends LitElement {
       dkActive: this._selectedDk !== null || this._fav.selectedId !== null,
       onSelect: (name) => this._selectRecipe(name),
       onBrew: () => this._brew(),
+      locked: this._fav.sorting,
       favoriteFor: (name) => this._fav.starProps(recipeSourceForName(name, this._contract), name),
       renderIcon: (name, size, uid) => this._renderRecipeIcon(name, size, uid),
     });
@@ -1231,7 +1234,8 @@ export class MelittaBaristaCard extends LitElement {
         </div>
 
         <div class="freestyle-brew-row">
-          <button class="brew-btn" @click=${() => this._brewFreestyle()}>
+          <button class="brew-btn" ?disabled=${this._fav.sorting}
+            @click=${() => this._brewFreestyle()}>
             <ha-icon icon="mdi:coffee-maker-outline"></ha-icon>
             ${localize("freestyle.brew_named", { name: this._fsName })}
           </button>

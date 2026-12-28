@@ -31,6 +31,9 @@ export interface ConfiguredRecipe {
 export interface DirectKeyRecipe {
   category: number;
   configured_recipe?: ConfiguredRecipe;
+  /** Bean selection from `directkey_blends`; null = default hopper, absent = unknown. */
+  c1_blend?: string | null;
+  c2_blend?: string | null;
   c1_process: string;
   c1_intensity: string;
   c1_aroma: string;

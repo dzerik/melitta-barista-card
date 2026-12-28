@@ -124,8 +124,10 @@ export class MbcSommelier extends LitElement {
     }
   }
 
+  // The card sets `inert` on this element while favorites are being edited.
+
   private async _brewRecipe(recipe: SommelierQuickRecipe): Promise<void> {
-    if (!this.hass) return;
+    if (!this.hass || this.inert) return;
     // Multi-phase or manual-step recipes must not one-shot brew: the pauses
     // (attach milk, add syrup, ...) are part of the recipe.
     if (needsWizard(recipe)) {
@@ -142,7 +144,7 @@ export class MbcSommelier extends LitElement {
   }
 
   private async _brewFavorite(fav: SommelierFavorite): Promise<void> {
-    if (!this.hass) return;
+    if (!this.hass || this.inert) return;
     if (needsWizard(fav)) {
       this._openWizard(fav.name, { favoriteId: fav.id }, fav);
       return;
@@ -202,7 +204,7 @@ export class MbcSommelier extends LitElement {
 
   private async _wizardBrew(): Promise<void> {
     const w = this._wizard;
-    if (!w || !this.hass || w.brewing) return;
+    if (!w || !this.hass || w.brewing || this.inert) return;
     const step = w.plan[w.index];
     if (step.kind !== "brew") return;
     this._wizard = { ...w, brewing: true };

@@ -16,6 +16,8 @@ export interface RecipesSectionProps {
   dkActive: boolean;
   onSelect: (name: string) => void;
   onBrew: () => void;
+  /** Favorites are being edited: the tiles neither select nor brew. */
+  locked?: boolean;
   /** Star state per recipe name; null (or absent) renders the tile without a star. */
   favoriteFor?: (name: string) => StarProps | null;
   /**
@@ -42,6 +44,7 @@ export function renderRecipes(props: RecipesSectionProps): TemplateResult {
         const tile = html`
           <button type="button" class="recipe-card"
             ?data-selected=${isSelected}
+            ?disabled=${props.locked === true}
             @click=${() => {
               if (isSelected) {
                 props.onBrew();

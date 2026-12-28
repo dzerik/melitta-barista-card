@@ -40,6 +40,8 @@ export interface DirectKeySectionProps {
   onLongPressStart: (cat: string, recipe: DirectKeyRecipe) => void;
   onLongPressCancel: () => void;
   onToggleTwoCups: () => void;
+  /** Favorites are being edited: the tiles neither select, brew nor open the editor. */
+  locked?: boolean;
   /** Star state per category token; null (or absent) renders the tile without a star. */
   favoriteFor?: (cat: string) => StarProps | null;
 }
@@ -63,6 +65,7 @@ export function renderDirectKey(props: DirectKeySectionProps): TemplateResult | 
         const tile = html`
           <button class="dk-card${catModel.machineButton ? "" : " dk-card-nobutton"}"
             ?data-selected=${isSelected}
+            ?disabled=${props.locked === true}
             style=${catModel.machineButton ? nothing : "opacity:0.6"}
             @click=${() => props.onCardClick(cat)}
             @pointerdown=${() => props.onLongPressStart(cat, recipe)}

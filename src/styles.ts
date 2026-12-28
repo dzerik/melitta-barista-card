@@ -493,6 +493,8 @@ export const cardStyles = css`
   }
   .recipe-card:hover { background: var(--mbc-tile-hover); }
   .recipe-card:active { transform: scale(0.98); }
+  /* Locked while favorites are edited; the offline fieldset dims on its own. */
+  .recipe-card[disabled], .dk-card[disabled] { opacity: .4; cursor: default; }
   .recipe-card[data-selected] {
     border-color: color-mix(in srgb, var(--mbc-text) 55%, transparent);
     background: var(--mbc-tile-selected);

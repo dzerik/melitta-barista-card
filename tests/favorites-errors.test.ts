@@ -5,7 +5,7 @@ import { setLanguage } from "../src/localize/localize";
 
 const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
 const CODES = ["not_cached", "duplicate", "not_found", "unsupported", "no_device", "unknown_command",
-  "source_unavailable", "unauthorized", "stale_revision", "invalid_order"];
+  "source_unavailable", "unauthorized", "stale_revision", "invalid_order", "client_not_ready", "entry_not_found"];
 
 /** The notice a failed write with this server error code produces. */
 async function notice(code: string): Promise<string | null> {

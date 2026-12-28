@@ -2,6 +2,7 @@
 
 import type { UiContract } from "./contract";
 import { SHOTS_TO_STRING } from "./recipe";
+import { serverString } from "./server-i18n";
 
 export const MAX_FAVORITES = 8;
 
@@ -83,6 +84,18 @@ function liveValue(current: Rec, comp: "c1" | "c2", key: string): unknown {
   return key === "shots" && typeof v === "number" ? SHOTS_TO_STRING[v] : v;
 }
 
+/**
+ * The hopper matters for coffee only. Snapshots and `recipes` entries omit the
+ * default hopper; a DirectKey slot reports it as null, or has no key at all on
+ * integrations without `directkey_blends`, where nothing can be compared.
+ */
+function blendChanged(fav: Favorite, saved: Rec, current: Rec, comp: "c1" | "c2"): boolean {
+  const key = `${comp}_blend`;
+  if (saved.process !== "coffee") return false;
+  if (fav.source.kind === "directkey" && current[key] === undefined) return false;
+  return (saved.blend ?? null) !== (current[key] ?? null);
+}
+
 export function isChangedAtMachine(fav: Favorite, current: Rec | undefined): boolean {
   const snap = fav.snapshot;
   if (!snap || !current) return false;
@@ -92,8 +105,20 @@ export function isChangedAtMachine(fav: Favorite, current: Rec | undefined): boo
   // empty snapshot component never yields a false "changed".
   return (["c1", "c2"] as const).some((comp) => {
     const saved = snap[comp] ?? {};
-    return COMPARED.some((k) => saved[k] !== undefined && saved[k] !== liveValue(current, comp, k));
+    return COMPARED.some((k) => saved[k] !== undefined && saved[k] !== liveValue(current, comp, k))
+      || blendChanged(fav, saved, current, comp);
   });
+}
+
+function contractRecipe(contract: UiContract | null | undefined, recipeType: number | undefined) {
+  return recipeType === undefined
+    ? undefined : contract?.recipes?.find((r) => r.recipe_id - 200 === recipeType);
+}
+
+/** Catalog name of a base recipe: the lookup key for its icon, never translated. */
+export function recipeCatalogName(fav: Favorite, contract?: UiContract | null): string | undefined {
+  return fav.source.kind === "recipe"
+    ? contractRecipe(contract, fav.source.recipe_type)?.name ?? fav.snapshot?.name : undefined;
 }
 
 export function favoriteLabel(
@@ -105,18 +130,21 @@ export function favoriteLabel(
 ): string {
   if (fav.name) return fav.name;
   const s = fav.source;
-  // A live DirectKey slot with a configured drink reads exactly like its tile
-  // (the localized configured name), never the raw English machine name.
-  if (s.kind === "directkey" && current && configuredRecipe(current)) {
-    return directKeyLabel(s.category, current);
-  }
+  // A live DirectKey slot reads exactly like its tile: the localized configured
+  // name, or the category when the slot no longer holds a known drink. The
+  // snapshot name would then name the previous drink.
+  if (s.kind === "directkey" && current) return directKeyLabel(s.category, current);
+  const nameKey = contractRecipe(
+    contract, s.kind === "recipe" ? s.recipe_type : fav.snapshot?.recipe_type)?.name_key;
+  const translated = nameKey ? serverString(`recipes.name.${nameKey}`) : undefined;
+  if (translated) return translated;
   const liveName = current?.name ?? (current ? configuredRecipe(current)?.name : undefined);
   if (typeof liveName === "string" && liveName) return liveName;
   if (fav.snapshot?.name) return fav.snapshot.name;
   if (s.kind === "directkey") {
     return `${profileNames[s.profile] ?? `#${s.profile}`} · ${directKeyLabel(s.category)}`;
   }
-  return contract?.recipes?.find((r) => r.recipe_id - 200 === s.recipe_type)?.name ?? `#${s.recipe_type}`;
+  return contractRecipe(contract, s.recipe_type)?.name ?? `#${s.recipe_type}`;
 }
 
 /** Caption line above the drink name: own text, hidden (""), or the profile name of a DirectKey favorite. */

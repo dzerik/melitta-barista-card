@@ -1,11 +1,13 @@
 import { favoritesView } from "../src/favorites-controller";
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import {
   supportsFavorites, sourceKey, findFavorite, recipeSourceForName,
-  isChangedAtMachine, favoriteLabel, favoriteCaption, MAX_FAVORITES, type Favorite,
+  isChangedAtMachine, favoriteLabel, favoriteCaption, recipeCatalogName, MAX_FAVORITES, type Favorite,
 } from "../src/favorites";
 import { subscribeFavorites } from "../src/api";
 import type { UiContract } from "../src/contract";
+import { parseDirectKeyData } from "../src/directkey";
+import { resetServerStrings, setServerStrings } from "../src/server-i18n";
 
 const mk = (ids: Array<[number, string]>) =>
   ({ recipes: ids.map(([recipe_id, name]) => ({ recipe_id, name })), capabilities: {} }) as unknown as UiContract;
@@ -204,5 +206,69 @@ describe("favoritesView captions", () => {
     expect(v.labels).toEqual({ a: "Snap", b: "Mein", c: "Snap" });
     expect(v.autoLabels.b).toBe("Snap");
     expect(v.autoCaptions.b).toBe("Anna");
+  });
+});
+
+describe("names and hints after a review on a Barista TS", () => {
+  const contract = { recipes: [
+    { recipe_id: 200, name: "Espresso", name_key: "espresso" },
+    { recipe_id: 202, name: "Lungo", name_key: "lungo" },
+    { recipe_id: 222, name: "Milk Froth", name_key: "milk_froth" },
+  ] } as unknown as UiContract;
+  const tile = (c: string, live?: Record<string, unknown>) =>
+    (live?.configured_recipe as { name: string } | undefined)?.name ?? `Tile:${c}`;
+  const comp = (over = {}) => ({
+    process: "coffee", intensity: "medium", aroma: "standard", temperature: "normal", shots: "one", portion_ml: 40, ...over,
+  });
+  const liveOf = (over: Record<string, unknown> = {}) => ({
+    c1_process: "coffee", c1_intensity: "medium", c1_aroma: "standard", c1_temperature: "normal", c1_shots: 1, c1_portion_ml: 40, ...over,
+  });
+  const dk = (c1 = comp(), extra: Partial<Favorite> = {}): Favorite => ({
+    id: "d", source: { kind: "directkey", profile: 1, category: "espresso" },
+    snapshot: { name: "Lungo", recipe_type: 2, c1, c2: {} }, ...extra,
+  });
+  const recipe = (type: number, c1 = comp()): Favorite => ({
+    id: "r", source: { kind: "recipe", recipe_type: type },
+    snapshot: { name: "Snap", recipe_type: type, c1, c2: {} },
+  });
+  afterEach(() => resetServerStrings());
+
+  it("a slot without a known drink shows its category, not the previous drink", () => {
+    expect(favoriteLabel(dk(), liveOf(), {}, tile, contract)).toBe("Tile:espresso");
+    expect(favoriteLabel(dk(comp(), { name: "Mine" }), liveOf(), {}, tile, contract)).toBe("Mine");
+  });
+
+  it("factory names are translated, and the icon keeps the catalog name", () => {
+    setServerStrings({ "recipes.name.milk_froth": "Milchschaum", "recipes.name.lungo": "Verlängerter" });
+    expect(favoriteLabel(recipe(22), { name: "Milk Froth" }, {}, tile, contract)).toBe("Milchschaum");
+    expect(favoriteLabel(dk(), undefined, {}, tile, contract)).toBe("Verlängerter");
+    expect(recipeCatalogName(recipe(22), contract)).toBe("Milk Froth");
+    expect(recipeCatalogName(dk(), contract)).toBeUndefined();
+  });
+
+  it("a hopper-only change counts for DirectKey and base recipes", () => {
+    const one = comp({ blend: "hopper_1" });
+    expect(isChangedAtMachine(dk(one), liveOf({ c1_blend: "hopper_1" }))).toBe(false);
+    expect(isChangedAtMachine(dk(one), liveOf({ c1_blend: "hopper_2" }))).toBe(true);
+    expect(isChangedAtMachine(dk(one), liveOf({ c1_blend: null }))).toBe(true);
+    expect(isChangedAtMachine(dk(comp()), liveOf({ c1_blend: null }))).toBe(false);
+    expect(isChangedAtMachine(recipe(0, one), liveOf({ c1_blend: "hopper_2" }))).toBe(true);
+    expect(isChangedAtMachine(recipe(0, one), liveOf())).toBe(true); // omitted = default hopper
+  });
+
+  it("without the attribute, or for milk, the hopper is not compared", () => {
+    expect(isChangedAtMachine(dk(comp({ blend: "hopper_1" })), liveOf())).toBe(false);
+    const milk = comp({ process: "milk", blend: "hopper_1" });
+    expect(isChangedAtMachine(dk(milk), liveOf({ c1_process: "milk", c1_blend: "hopper_2" }))).toBe(false);
+  });
+
+  it("reads directkey_blends beside the frozen recipes", () => {
+    const parse = (blends: unknown) => parseDirectKeyData({
+      active_profile: 1, directkey_recipes: { 1: { Espresso: liveOf() } }, directkey_blends: blends,
+    })!.profiles[1].espresso;
+    expect(parse({ 1: { espresso: { c1: "hopper_2", c2: null } } })).toMatchObject({ c1_blend: "hopper_2", c2_blend: null });
+    for (const bad of [undefined, null, { 1: { espresso: { c1: 5 } } }]) {
+      expect("c1_blend" in parse(bad)).toBe(false);
+    }
   });
 });

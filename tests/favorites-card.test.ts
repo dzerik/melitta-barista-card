@@ -291,7 +291,8 @@ describe("favorite tiles", () => {
   it("names a favorite after the current name of its profile", async () => {
     const t = setup({ profiles: ["My Coffee", "Anna", "Renamed"] });
     await t.deliver(payload([dkFav("f1", 2, null)]));
-    expect(markup(t.card._renderFavorites())).toContain("Renamed · Espresso");
+    const view = t.card._favoritesView();
+    expect([view.captions.f1, view.labels.f1]).toEqual(["Renamed", "Espresso"]);
   });
 
   it("without a snapshot shows the source name and a tap takes the state over instead of brewing", async () => {

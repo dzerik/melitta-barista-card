@@ -178,7 +178,8 @@ interface FavoritesConnection {
   removeEventListener?: (type: string, cb: () => void) => void;
 }
 
-const favConnection = (hass: HomeAssistant): FavoritesConnection | undefined =>
+/** The websocket connection behind `hass`; its identity changes with a new login. */
+export const favConnection = (hass: HomeAssistant): FavoritesConnection | undefined =>
   (hass as unknown as { connection?: FavoritesConnection }).connection;
 
 /**
