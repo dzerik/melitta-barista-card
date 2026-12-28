@@ -477,6 +477,7 @@ export function liveFor(
 ): Rec | undefined {
   const s = fav.source;
   if (s.kind === "directkey") return dk?.profiles[s.profile]?.[s.category] as unknown as Rec | undefined;
+  if (s.kind !== "recipe") return undefined;
   if (typeof recipes !== "object" || recipes === null || Array.isArray(recipes)) return undefined;
   const slot = 200 + s.recipe_type;
   const current = Object.values(recipes).find(item => item?.recipe_id === slot);
@@ -509,7 +510,8 @@ export function favoritesView(favorites: Favorite[], ctx: FavoritesViewContext):
     view.autoLabels[fav.id] = favoriteLabel(plain, live, ctx.profileNames, ctx.directKeyLabel, ctx.contract);
     view.autoCaptions[fav.id] = favoriteCaption(plain, ctx.profileNames);
     view.changed[fav.id] = isChangedAtMachine(fav, live);
-    view.missingSnapshot[fav.id] = fav.snapshot === null;
+    view.missingSnapshot[fav.id] = fav.snapshot === null &&
+      (fav.source.kind === "directkey" || fav.source.kind === "recipe");
   }
   return view;
 }

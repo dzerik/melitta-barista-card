@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Statistiche",
+    "details": "Dettagli",
+    "total_coffee": "Totale caffè preparati",
     "total_cups": "Tazze totali",
     "unavailable": "Statistiche delle tazze non disponibili.",
     "empty": "Nessuna tazza preparata finora"

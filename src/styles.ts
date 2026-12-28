@@ -974,6 +974,19 @@ export const cardStyles = css`
   }
 
   /* -- Stats -- */
+  .reading-details { margin: 6px 12px; font-size: .82em; }
+  .reading-details summary { padding: 9px 0; cursor: pointer; color: var(--mbc-text2); }
+  .reading-details dl { padding: 0; }
+  .reading-details dt ha-icon { --mdc-icon-size: 1.15em; margin-inline-end: 6px; }
+  .reading-details dd { font-variant-numeric: tabular-nums; }
+  .reading-details > div { max-height: 22rem; overflow: auto; }
+  .reading-details > div dl { max-height: none; overflow: visible; }
+  .stats-section .reading-details { margin: 4px 0 0; }
+  .stats-card[data-zero] { opacity: .75; }
+  .stats-card progress { width: 85%; height: 5px; margin-top: 6px; accent-color: var(--mbc-accent); }
+  .stats-card ha-icon { --mdc-icon-size: 1.35em; color: var(--mbc-text2); }
+  .stats-card[data-due] { color: var(--mbc-warning); border-color: currentColor; }
+  .stats-card[data-due] ha-icon { color: inherit; }
   .stats-section { padding: 4px 12px 12px; }
   .stats-total {
     display: flex;
@@ -1001,7 +1014,7 @@ export const cardStyles = css`
   }
   .stats-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(calc(var(--mbc-scale, 1) * 80px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--mbc-scale, 1) * 80px)), 1fr));
     gap: 4px;
   }
   .stats-card {
@@ -1030,15 +1043,18 @@ export const cardStyles = css`
     background: var(--mbc-accent);
   }
   .stats-recipe-name {
-    font-size: 0.6em;
+    font-size: 0.625em;
+    min-height: 2.4em;
+    line-height: 1.2;
+    display: grid;
+    align-content: center;
     color: var(--mbc-text2);
     font-weight: 500;
     margin-top: 2px;
     text-align: center;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     max-width: 100%;
+    flex: 1;
   }
   .stats-recipe-count {
     font-size: 1em;

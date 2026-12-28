@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Statistika",
+    "details": "Išsamiau",
+    "total_coffee": "Iš viso paruošta kavos gėrimų",
     "total_cups": "Iš viso puodelių",
     "unavailable": "Puodelių statistika nepasiekiama.",
     "empty": "Dar neparuoštas nė vienas puodelis"

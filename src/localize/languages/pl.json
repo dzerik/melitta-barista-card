@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Statystyki",
+    "details": "Szczegóły",
+    "total_coffee": "Łącznie przygotowanych kaw",
     "total_cups": "Łącznie filiżanek",
     "unavailable": "Statystyki filiżanek są niedostępne.",
     "empty": "Brak zaparzonych filiżanek"

@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Statistika",
+    "details": "Podrobnosti",
+    "total_coffee": "Skupaj pripravljenih kav",
     "total_cups": "Skupaj skodelic",
     "unavailable": "Statistika skodelic ni na voljo.",
     "empty": "Ni še pripravljenih skodelic"

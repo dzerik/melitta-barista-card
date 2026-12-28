@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Estatísticas",
+    "details": "Detalhes",
+    "total_coffee": "Total de cafés preparados",
     "total_cups": "Total de chávenas",
     "unavailable": "Estatísticas de chávenas não disponíveis.",
     "empty": "Ainda não foram preparadas chávenas"

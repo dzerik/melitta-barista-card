@@ -9,6 +9,9 @@ import { renderFavoriteStar, type StarProps } from "./favorite-star";
 
 export interface RecipesSectionProps {
   options: string[];
+  title?: string;
+  labelFor?: (id: string) => string;
+  disabledFor?: (id: string) => boolean;
   selected: string | null;
   /** A DirectKey grid is shown above (changes the divider style). */
   hasDk: boolean;
@@ -36,7 +39,7 @@ export function renderRecipes(props: RecipesSectionProps): TemplateResult {
         <span class="recipes-divider-text">${localize("recipes.all_recipes")}</span>
         <span class="recipes-divider-line"></span>
       </div>
-    ` : html`<div class="section-title">${localize("recipes.title")}</div>`}
+    ` : html`<div class="section-title">${props.title ?? localize("recipes.title")}</div>`}
     <div class="recipe-grid">
       ${props.options.map((name) => {
         const uid = name;
@@ -44,7 +47,7 @@ export function renderRecipes(props: RecipesSectionProps): TemplateResult {
         const tile = html`
           <button type="button" class="recipe-card"
             ?data-selected=${isSelected}
-            ?disabled=${props.locked === true}
+            ?disabled=${props.locked === true || props.disabledFor?.(name) === true}
             @click=${() => {
               if (isSelected) {
                 props.onBrew();
@@ -53,7 +56,7 @@ export function renderRecipes(props: RecipesSectionProps): TemplateResult {
               }
             }}>
             ${(props.renderIcon ?? coffeeIconSvg)(name, 64, `r-${uid}`)}
-            <span class="recipe-name">${name}</span>
+            <span class="recipe-name">${props.labelFor?.(name) ?? name}</span>
           </button>
         `;
         const star = props.favoriteFor?.(name) ?? null;

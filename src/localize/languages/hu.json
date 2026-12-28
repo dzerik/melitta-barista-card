@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Statisztika",
+    "details": "Részletek",
+    "total_coffee": "Összes kávéfőzés",
     "total_cups": "Összes csésze",
     "unavailable": "A csészestatisztika nem érhető el.",
     "empty": "Még nincs lefőzött csésze"

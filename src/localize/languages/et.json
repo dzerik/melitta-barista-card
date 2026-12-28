@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Statistika",
+    "details": "Üksikasjad",
+    "total_coffee": "Valmistatud kohvisid kokku",
     "total_cups": "Tasse kokku",
     "unavailable": "Tassistatistika pole saadaval.",
     "empty": "Ühtegi tassi pole veel valmistatud"

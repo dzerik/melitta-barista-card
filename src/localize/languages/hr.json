@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Statistika",
+    "details": "Pojedinosti",
+    "total_coffee": "Ukupno pripremljenih kava",
     "total_cups": "Ukupno šalica",
     "unavailable": "Statistika šalica nije dostupna.",
     "empty": "Još nema pripremljenih šalica"

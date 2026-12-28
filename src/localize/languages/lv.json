@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Statistika",
+    "details": "Detalizēti",
+    "total_coffee": "Kopā pagatavotas kafijas",
     "total_cups": "Kopā tases",
     "unavailable": "Tašu statistika nav pieejama.",
     "empty": "Vēl nav pagatavota neviena tase"

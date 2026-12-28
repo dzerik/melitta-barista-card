@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Štatistiky",
+    "details": "Podrobnosti",
+    "total_coffee": "Celkom pripravených káv",
     "total_cups": "Celkom šálok",
     "unavailable": "Štatistiky šálok nie sú dostupné.",
     "empty": "Zatiaľ žiadne pripravené šálky"

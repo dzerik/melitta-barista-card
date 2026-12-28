@@ -10,7 +10,11 @@ import type { FavoriteSource, FavoritesPayload } from "./favorites";
 import type { SommelierFavorite, SommelierHoppers, SommelierQuickRecipe } from "./types";
 
 export function pressButton(hass: HomeAssistant, prefix: string, suffix: string): Promise<unknown> {
-  return hass.callService("button", "press", { entity_id: `button.${prefix}_${suffix}` });
+  return pressEntityButton(hass, `button.${prefix}_${suffix}`);
+}
+
+export function pressEntityButton(hass: HomeAssistant, entityId: string): Promise<unknown> {
+  return hass.callService("button", "press", { entity_id: entityId });
 }
 
 export function selectOption(

@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "İstatistik",
+    "details": "Ayrıntılar",
+    "total_coffee": "Toplam kahve demleme sayısı",
     "total_cups": "Toplam fincan",
     "unavailable": "Fincan istatistikleri mevcut değil.",
     "empty": "Henüz fincan demlenmedi"

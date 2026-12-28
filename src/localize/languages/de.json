@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Statistik",
+    "details": "Mehr anzeigen",
+    "total_coffee": "Kaffeebezüge insgesamt",
     "total_cups": "Tassen gesamt",
     "unavailable": "Tassenstatistik nicht verfügbar.",
     "empty": "Noch keine Tassen gebrüht"

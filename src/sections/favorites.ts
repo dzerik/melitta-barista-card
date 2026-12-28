@@ -212,7 +212,7 @@ export function renderFavorites(props: FavoritesSectionProps): TemplateResult | 
         `;
       })}
 
-      <!-- 2x toggle -->
+      ${props.favorites.some(f => f.source.kind === "recipe" || f.source.kind === "directkey") ? html`
       <button type="button" class="dk-card" ?data-selected=${props.twoCups}
         ?disabled=${props.sorting}
         @click=${() => { if (!props.sorting) props.onToggleTwoCups(); }}>
@@ -220,7 +220,7 @@ export function renderFavorites(props: FavoritesSectionProps): TemplateResult | 
         <span class="dk-card-label">
           ${props.twoCups ? localize("directkey.two_cups_on") : localize("directkey.two_cups")}
         </span>
-      </button>
+      </button>` : nothing}
     </div>
     <div class="fav-bar">
       ${props.sorting ? html`<span class="fav-sort-hint">${localize("favorites.sort_hint")}</span>` : nothing}
@@ -249,7 +249,7 @@ export function renderFavoriteIcon(
   fav: Favorite, label: string, size: number, uid: string, deps: FavoriteIconDeps,
 ): TemplateResult {
   const s = fav.source;
-  if (s.kind === "recipe") return deps.recipeIcon(label, size, uid);
+  if (s.kind !== "directkey") return deps.recipeIcon(label, size, uid);
   const spec = deps.dkIcons?.[s.profile]?.[s.category];
   if (spec && typeof spec === "object" && computeIconGeometry(spec as IconSpec, 48) !== null) {
     return renderDrinkIcon(spec as IconSpec, size, uid, deps.cupStyle);

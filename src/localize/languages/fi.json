@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Tilastot",
+    "details": "Lisätiedot",
+    "total_coffee": "Valmistettuja kahveja yhteensä",
     "total_cups": "Kupit yhteensä",
     "unavailable": "Kuppitilastot eivät ole saatavilla.",
     "empty": "Ei vielä valmistettuja kuppeja"

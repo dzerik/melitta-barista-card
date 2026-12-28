@@ -11,6 +11,8 @@ export type DirectKeyCategory =
   | "milk_froth" | "milk" | "water";
 
 export type FavoriteSource =
+  | { kind: "catalog"; recipe_id: number; name_key: string }
+  | { kind: "mycoffee"; slot: number }
   | { kind: "directkey"; profile: number; category: DirectKeyCategory }
   | { kind: "recipe"; recipe_type: number };
 
@@ -22,6 +24,7 @@ export interface FavoriteSnapshot {
 }
 
 export interface Favorite {
+  current_name?: string | null;
   id: string;
   source: FavoriteSource;
   snapshot: FavoriteSnapshot | null;
@@ -41,7 +44,8 @@ export interface FavoritesPayload {
 
 /** Absent on integrations older than the favorites feature. */
 export function supportsFavorites(contract: UiContract | null | undefined): boolean {
-  return contract?.capabilities?.supports_favorites === true;
+  const caps = contract?.capabilities;
+  return caps?.supports_favorites === true || caps?.favorite_sources?.includes("catalog") === true;
 }
 
 export function isUnavailable(fav: Favorite | undefined): boolean {
@@ -49,6 +53,8 @@ export function isUnavailable(fav: Favorite | undefined): boolean {
 }
 
 export function sourceKey(source: FavoriteSource): string {
+  if (source.kind === "catalog") return `c:${source.recipe_id}:${source.name_key}`;
+  if (source.kind === "mycoffee") return `m:${source.slot}`;
   return source.kind === "directkey"
     ? `dk:${source.profile}:${source.category}`
     : `r:${source.recipe_type}`;
@@ -70,7 +76,10 @@ export function recipeSourceForName(
   const slot = cached?.recipe_id;
   // Only older integrations omit slot IDs on the recipe select.
   const r = contract?.recipes?.find((x) => slot === undefined ? x.name === name : x.recipe_id === slot);
-  return r ? { kind: "recipe", recipe_type: r.recipe_id - 200 } : null;
+  if (contract?.capabilities?.favorite_sources?.includes("catalog")) {
+    return r?.name_key ? {kind: "catalog", recipe_id: r.recipe_id, name_key: r.name_key} : null;
+  }
+  return r && r.recipe_id >= 200 ? { kind: "recipe", recipe_type: r.recipe_id - 200 } : null;
 }
 
 const COMPARED = ["process", "intensity", "aroma", "temperature", "shots", "portion_ml"] as const;
@@ -120,6 +129,10 @@ function contractRecipe(contract: UiContract | null | undefined, recipeType: num
 
 /** Catalog name of a base recipe: the lookup key for its icon, never translated. */
 export function recipeCatalogName(fav: Favorite, contract?: UiContract | null): string | undefined {
+  const s = fav.source;
+  if (s.kind === "catalog") {
+    return contract?.recipes?.find(r => r.recipe_id === s.recipe_id && r.name_key === s.name_key)?.name;
+  }
   return fav.source.kind === "recipe"
     ? contractRecipe(contract, fav.source.recipe_type)?.name ?? fav.snapshot?.name : undefined;
 }
@@ -133,6 +146,8 @@ export function favoriteLabel(
 ): string {
   if (fav.name) return fav.name;
   const s = fav.source;
+  if (s.kind === "catalog") return recipeCatalogName(fav, contract) ?? s.name_key.replace(/_/g, " ");
+  if (s.kind === "mycoffee") return fav.current_name || `MyCoffee ${s.slot + 1}`;
   // A live DirectKey slot reads exactly like its tile: the localized configured
   // name, or the category when the slot no longer holds a known drink. The
   // snapshot name would then name the previous drink.

@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Statistik",
+    "details": "Detaljer",
+    "total_coffee": "Kaffebrygninger i alt",
     "total_cups": "Kopper i alt",
     "unavailable": "Kopstatistik er ikke tilgængelig.",
     "empty": "Ingen kopper brygget endnu"

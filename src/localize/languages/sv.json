@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Statistik",
+    "details": "Detaljer",
+    "total_coffee": "Antal kaffebryggningar",
     "total_cups": "Totalt antal koppar",
     "unavailable": "Koppstatistik är inte tillgänglig.",
     "empty": "Inga koppar bryggda ännu"

@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Statistika",
+    "details": "Detalji",
+    "total_coffee": "Ukupno pripremljenih kafa",
     "total_cups": "Ukupno šoljica",
     "unavailable": "Statistika šoljica nije dostupna.",
     "empty": "Još nema pripremljenih šoljica"

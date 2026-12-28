@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Statistici",
+    "details": "Detalii",
+    "total_coffee": "Total cafele preparate",
     "total_cups": "Total cești",
     "unavailable": "Statisticile ceștilor nu sunt disponibile.",
     "empty": "Nicio ceașcă preparată încă"

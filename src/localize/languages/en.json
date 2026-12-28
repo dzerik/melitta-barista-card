@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Stats",
+    "details": "Details",
+    "total_coffee": "Total coffee brews",
     "total_cups": "Total Cups",
     "unavailable": "Cup statistics not available.",
     "empty": "No cups brewed yet"

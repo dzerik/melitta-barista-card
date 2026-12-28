@@ -163,6 +163,8 @@
   },
   "stats": {
     "title": "Statistieken",
+    "details": "Meer informatie",
+    "total_coffee": "Totaal gezette koffies",
     "total_cups": "Totaal kopjes",
     "unavailable": "Kopjesstatistieken niet beschikbaar.",
     "empty": "Nog geen kopjes gezet"

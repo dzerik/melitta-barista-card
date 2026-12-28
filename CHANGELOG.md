@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.19.0] — 2026-12-28
+
+- Show Melitta and Nivona drink statistics in the same grid with classic or glass cups. Keep the actual total separate from overlapping operation counters and expose all readings and timestamps in Details.
+- Show Nivona care progress and active MyCoffee slots as tiles. Group inactive slot readings in a collapsible section.
+- Star Nivona catalog drinks and enabled MyCoffee slots with integration 0.100.0. Use the same HA-backed lists, sorting, labels and two-tap start as Melitta. Older servers continue to display statistics without enabling unsupported actions.
+- Include the Melitta favorites and brew selection safeguards documented in 2.18.0.
+
 ## [2.18.0] — 2026-12-28
 
 - Require a local selection even for the current recipe in Home Assistant. Clear it on machine and tab changes. Share a pending request guard across brew controls, including Freestyle and Sommelier.
