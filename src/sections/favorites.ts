@@ -1,6 +1,7 @@
 // Favorites tab: tile grid of the cross-profile favorites plus the tab itself.
 
 import { html, nothing, TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import { DK_LABELS } from "../const";
 import { renderDrinkIcon } from "../drink-icon";
 import type { CupStyle } from "../glass-model";
@@ -145,7 +146,8 @@ export function renderFavorites(props: FavoritesSectionProps): TemplateResult | 
   return html`
     ${props.withHeading ? html`<div class="section-title">${localize("favorites.title")}</div>` : nothing}
     <div class="dk-grid fav-grid" ?data-sorting=${props.sorting}>
-      ${props.favorites.map((fav, index) => {
+      ${/* Keyed: a button stays bound to its favorite when the order changes during a tap. */
+      repeat(props.favorites, (fav) => fav.id, (fav, index) => {
         const id = fav.id;
         const isSelected = props.selectedId === id;
         const unavailable = isUnavailable(fav);

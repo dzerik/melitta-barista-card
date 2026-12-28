@@ -178,7 +178,8 @@ export class MelittaBaristaCard extends LitElement {
   private _dkIconsInFlight = false;
   private _dkModelFor: UiContract | null = null;
   private _dkModelCached: DirectKeyModel | null = null;
-  private _fav = new FavoritesController(() => this.requestUpdate());
+  private _fav = new FavoritesController(
+    () => this.requestUpdate(), () => { this._selectedDk = null; });
   private _favProfilesCache:
     (ReturnType<typeof profileModel> & { tabs: ReturnType<typeof buildProfileTabs> | null }) | null = null;
 
@@ -283,6 +284,8 @@ export class MelittaBaristaCard extends LitElement {
     if (changedProps.size > 1 || !changedProps.has("hass")) return true;
     const oldHass = changedProps.get("hass") as HomeAssistant | undefined;
     if (!oldHass || oldHass.connected !== this.hass.connected || oldHass.user?.id !== this.hass.user?.id) return true;
+    // The favorites feed is bound to its connection.
+    if (api.favConnection(oldHass) !== api.favConnection(this.hass)) return true;
     const oldRegistry = oldHass as HomeAssistant & SettingsRegistry;
     const registry = this.hass as HomeAssistant & SettingsRegistry;
     if (oldRegistry.entities !== registry.entities || oldRegistry.devices !== registry.devices) return true;

@@ -75,7 +75,11 @@ export class FavoritesController {
   private _retryTimer: ReturnType<typeof setTimeout> | null = null;
   private _offReady: (() => void) | null = null;
 
-  constructor(private readonly _requestUpdate: () => void) {}
+  /** `_onSelect`: a favorite was selected, so the card drops its other selection. */
+  constructor(
+    private readonly _requestUpdate: () => void,
+    private readonly _onSelect: () => void = () => {},
+  ) {}
 
   /** Idempotent: call on every update; only an entry, user, connection or enabled change acts. */
   connect(hass: HomeAssistant | undefined, entryId: string | null | undefined, enabled: boolean): void {
@@ -263,6 +267,7 @@ export class FavoritesController {
 
   select(id: string): void {
     this.selectedId = id;
+    this._onSelect();
     this._requestUpdate();
   }
 
@@ -344,10 +349,16 @@ export class FavoritesController {
     this._requestUpdate();
   }
 
-  /** Run a write call; a failure becomes a visible notice, never a rejection. */
+  /**
+   * Run a write call; a failure becomes a visible notice, never a rejection.
+   * A failure that arrives after the entry, user or connection changed is dropped.
+   */
   write(call: () => Promise<unknown>): void {
     this._setNotice(null);
-    (async () => { await call(); })().catch((err) => this._setNotice(this._describe(err)));
+    const gen = this._gen;
+    (async () => { await call(); })().catch((err) => {
+      if (gen === this._gen) this._setNotice(this._describe(err));
+    });
   }
 
   private _describe(err: unknown): string {

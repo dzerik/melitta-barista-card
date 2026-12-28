@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TemplateResult } from "lit";
+import { expandRepeat } from "./lit-repeat";
 import type { Favorite, FavoritesPayload } from "../src/favorites";
 
 vi.hoisted(() => Object.assign(globalThis, { window: { customCards: [] } }));
@@ -9,6 +10,7 @@ import { FavoritesController } from "../src/favorites-controller";
 type Card = any; // private card API under test
 
 function markup(value: unknown): string {
+  value = expandRepeat(value);
   if (Array.isArray(value)) return value.map(markup).join("");
   const t = value as TemplateResult | undefined;
   if (t?.strings) return t.strings.map((s, i) => s + markup(t.values[i])).join("");
@@ -16,6 +18,7 @@ function markup(value: unknown): string {
 }
 
 function handlers(value: unknown, event: string): ((...a: unknown[]) => void)[] {
+  value = expandRepeat(value);
   if (Array.isArray(value)) return value.flatMap((v) => handlers(v, event));
   const t = value as TemplateResult | undefined;
   if (!t?.strings) return [];
@@ -27,6 +30,7 @@ function handlers(value: unknown, event: string): ((...a: unknown[]) => void)[] 
 
 /** Star templates (the second child of every `.fav-tile-wrap`), in order. */
 function stars(value: unknown): TemplateResult[] {
+  value = expandRepeat(value);
   if (Array.isArray(value)) return value.flatMap(stars);
   const t = value as TemplateResult | undefined;
   if (!t?.strings) return [];
@@ -579,5 +583,66 @@ describe("favorites whose source is gone", () => {
     expect(favCalls(t.callWS)).toEqual([
       { type: "melitta_barista/favorites/remove", entry_id: "e1", favorite_id: "f1" },
     ]);
+  });
+});
+
+/** Values bound with `name=${...}` in every template containing `marker`. */
+function bound(value: unknown, marker: string, name: string): unknown[] {
+  value = expandRepeat(value);
+  if (Array.isArray(value)) return value.flatMap((v) => bound(v, marker, name));
+  const t = value as TemplateResult | undefined;
+  if (!t?.strings) return [];
+  const own = t.strings.join("").includes(marker)
+    ? t.values.filter((_, i) => t.strings[i].endsWith(`${name}=`)) : [];
+  return [...own, ...t.values.flatMap((v) => bound(v, marker, name))];
+}
+
+describe("edit mode and key repeats on the rendered card", () => {
+  it("locks every other brew control only while favorites are edited", async () => {
+    const t = setup({ config: { show_profiles: false, show_freestyle: true, show_sommelier: true, show_recipes: true } });
+    await t.deliver(payload([dkFav("f1", 1)]));
+    const locks = () => {
+      const view = t.card.render();
+      return {
+        directkey: bound(t.card._renderDirectKey(), 'class="dk-card"', "?disabled").includes(true),
+        recipe: bound(t.card._renderRecipes(), 'class="recipe-card"', "?disabled").includes(true),
+        freestyle: bound(t.card._renderFreestyle(), 'class="brew-btn"', "?disabled").includes(true),
+        sommelier: bound(view, "<mbc-sommelier", "?inert").includes(true),
+      };
+    };
+    expect(locks()).toEqual({ directkey: false, recipe: false, freestyle: false, sommelier: false });
+    t.card._fav.toggleSorting();
+    expect(locks()).toEqual({ directkey: true, recipe: true, freestyle: true, sommelier: true });
+  });
+
+  it("listens for key repeats on the card itself, in the capture phase", () => {
+    const { card } = setup();
+    expect(bound(card.render(), "<ha-card", "@keydown")).toContain(card._captureKeyRepeat);
+    expect(card._captureKeyRepeat.capture).toBe(true);
+  });
+});
+
+describe("one selection across favorites and DirectKey tiles", () => {
+  it("selecting a favorite clears the DirectKey tile, so its next tap only selects", async () => {
+    const t = setup({ config: { show_profiles: false } });
+    await t.deliver(payload([dkFav("f1", 2)]));
+    t.card._handleDkClick("espresso");
+    t.card._fav.tap("f1", false);
+    expect(t.card._selectedDk).toBeNull();
+    t.card._handleDkClick("espresso");
+    expect(t.callService).not.toHaveBeenCalled();
+    t.card._handleDkClick("espresso");
+    expect(t.callService).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a new connection with otherwise unchanged data", () => {
+  it("renders, so the favorites subscribe again", () => {
+    const { card } = setup();
+    const old = card.hass;
+    card.hass = { ...old };
+    expect(card.shouldUpdate(new Map([["hass", old]]))).toBe(false);
+    card.hass = { ...old, connection: { subscribeMessage: vi.fn() } };
+    expect(card.shouldUpdate(new Map([["hass", old]]))).toBe(true);
   });
 });

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HomeAssistant } from "custom-card-helpers";
 import { FavoritesController } from "../src/favorites-controller";
 import { setLanguage } from "../src/localize/localize";
@@ -42,5 +42,26 @@ describe("favorites error notices", () => {
   it("unknown codes still fall back to the generic text with the server message", async () => {
     setLanguage({ locale: { language: "en" } } as unknown as HomeAssistant);
     expect(await notice("something_else")).toBe("Favorites: server text for something_else");
+  });
+});
+
+describe("late answers", () => {
+  it("an error of an earlier entry, user or removed card shows no notice", async () => {
+    const update = vi.fn();
+    const c = new FavoritesController(update);
+    let fail!: (e: unknown) => void;
+    const pending = () => c.write(() => new Promise((_, reject) => { fail = reject; }));
+    pending();
+    c.disconnect();
+    update.mockClear();
+    fail({ code: "brew_failed" });
+    await flush();
+    expect(c.notice).toBeNull();
+    expect(update).not.toHaveBeenCalled();
+    pending(); // the same controller still reports its own errors
+    fail({ code: "brew_failed" });
+    await flush();
+    expect(c.notice).not.toBeNull();
+    c.disconnect();
   });
 });

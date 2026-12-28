@@ -2,15 +2,18 @@ import { describe, expect, it, vi } from "vitest";
 import { nothing, type TemplateResult } from "lit";
 import { dropIndexAt, moveFavorite, renderFavorites, renderFavoriteEditButton, type FavoritesSectionProps } from "../src/sections/favorites";
 import { FavoritesController } from "../src/favorites-controller";
+import { expandRepeat } from "./lit-repeat";
 import type { Favorite, FavoritesPayload } from "../src/favorites";
 
 function markup(value: unknown): string {
+  value = expandRepeat(value);
   if (Array.isArray(value)) return value.map(markup).join("");
   const t = value as TemplateResult | undefined;
   if (t?.strings) return t.strings.map((s, i) => s + markup(t.values[i])).join("");
   return typeof value === "string" ? value : "";
 }
 function handlers(value: unknown, event: string): ((...a: unknown[]) => void)[] {
+  value = expandRepeat(value);
   if (Array.isArray(value)) return value.flatMap((v) => handlers(v, event));
   const t = value as TemplateResult | undefined;
   if (!t?.strings) return [];
@@ -22,6 +25,7 @@ function handlers(value: unknown, event: string): ((...a: unknown[]) => void)[] 
 }
 /** Values bound with `?name=${...}`, in document order. */
 function boolAttrs(value: unknown, name: string): unknown[] {
+  value = expandRepeat(value);
   if (Array.isArray(value)) return value.flatMap((v) => boolAttrs(v, name));
   const t = value as TemplateResult | undefined;
   if (!t?.strings) return [];

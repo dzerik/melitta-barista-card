@@ -3,10 +3,12 @@ import { nothing, type TemplateResult } from "lit";
 import { renderFavoriteStar } from "../src/sections/favorite-star";
 import { renderFavorites, type FavoritesSectionProps } from "../src/sections/favorites";
 import { renderProfileTabs } from "../src/sections/recipes";
+import { expandRepeat } from "./lit-repeat";
 import type { Favorite } from "../src/favorites";
 
 /** Flatten a Lit result (strings + nested values) to markup; listeners drop out. */
 function markup(value: unknown): string {
+  value = expandRepeat(value);
   if (Array.isArray(value)) return value.map(markup).join("");
   const t = value as TemplateResult | undefined;
   if (t?.strings) return t.strings.map((s, i) => s + markup(t.values[i])).join("");
@@ -15,6 +17,7 @@ function markup(value: unknown): string {
 
 /** Listeners bound with `@event=${fn}`, in document order. */
 function handlers(value: unknown, event: string): ((...a: unknown[]) => void)[] {
+  value = expandRepeat(value);
   if (Array.isArray(value)) return value.flatMap((v) => handlers(v, event));
   const t = value as TemplateResult | undefined;
   if (!t?.strings) return [];
@@ -107,6 +110,12 @@ describe("renderFavorites", () => {
 
   it("renders nothing without favorites", () => {
     expect(renderFavorites(props({ favorites: [] }))).toBe(nothing);
+  });
+
+  it("tiles are keyed by favorite, so a tap during a reorder cannot hit another one", () => {
+    const tpl = renderFavorites(props()) as TemplateResult;
+    const list = tpl.values.find((v) => expandRepeat(v) !== v) as { values: [unknown[], (f: unknown) => string] };
+    expect(list.values[0].map(list.values[1])).toEqual(props().favorites.map((f) => f.id));
   });
 
   it("renders only occupied slots plus the 2x tile, with a heading on request", () => {
