@@ -112,6 +112,8 @@ export class MelittaBaristaCard extends LitElement {
 
   // DirectKey state (category tokens are an open set in contract mode, §9.3.6)
   @state() private _selectedDk: string | null = null;
+  /** Machine and profile that `_selectedDk` belongs to. */
+  private _selectedDkScope: string | null = null;
   @state() private _twoCups = false;
   // Recipe edit dialog
   @state() private _editDk: {
@@ -344,6 +346,13 @@ export class MelittaBaristaCard extends LitElement {
         this._entity("select", model.profileSelectSuffix), ...slots], persist);
     }
     this._updateActiveBrew();
+    // The same tile is another drink in another profile: select it anew.
+    const activeProfile = this._getDirectKeyData()?.activeProfile;
+    if (activeProfile !== undefined) {
+      const scope = JSON.stringify([prefix, activeProfile]);
+      if (scope !== this._selectedDkScope) this._selectedDk = null;
+      this._selectedDkScope = scope;
+    }
     if (this._editDk && (this._editDk.prefix !== prefix ||
         this._editDk.entryId !== this.hass.states[`sensor.${prefix}_connection`]?.attributes.entry_id)) {
       this._closeEditDialog();
@@ -586,6 +595,7 @@ export class MelittaBaristaCard extends LitElement {
   private _selectProfile(slot: number): void {
     const prefix = this._getPrefix();
     if (!prefix) return;
+    this._selectedDk = null;
 
     // Keep the numeric slot as identity. Profile labels can change after the
     // tab was rendered, so resolve the current HA select option only when the

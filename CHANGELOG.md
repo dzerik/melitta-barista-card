@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Clear the selected DirectKey tile when the profile changes. It stayed selected, so a single tap brewed the drink of the new profile.
+
 ## [2.17.0] — 2026-12-27
 
 - Keep confirmed readings visible while the machine is offline. Controls are dimmed and locked or can be hidden in the editor. Show reported care reminders and highlight matching actions.
