@@ -237,5 +237,9 @@
   "care": {
     "tap_to_start": "Alustamiseks puuduta",
     "tap_again": "Alustamiseks puuduta uuesti"
+  },
+  "cleaning_view": {
+    "running": "Töötab…",
+    "auto_confirming": "Kinnitatakse automaatselt…"
   }
 }

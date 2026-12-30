@@ -87,6 +87,13 @@ describe("fromDkRecipe shots", () => {
     expect(toServicePayload(rc).shots2).toBe("one");
   });
 
+  it("keeps froth in the first component when editing the second", () => {
+    const rc = fromDkRecipe({ ...dkRecipe, c1_process: "milk", c1_shots: "none" });
+    expect(displayedMilkMode(rc.c1)).toBe("milk_froth");
+    rc.c2 = { ...rc.c2, portion_ml: 100 };
+    expect(toServicePayload(rc).shots1).toBe("none");
+  });
+
   it("falls back for unknown values", () => {
     const rc = fromDkRecipe({ ...dkRecipe, c1_shots: "many" as never, c2_shots: 9 });
     expect([rc.c1.shots, rc.c2.shots]).toEqual(["one", "none"]);

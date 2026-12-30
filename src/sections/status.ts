@@ -74,7 +74,38 @@ export function renderOfflineBody(): TemplateResult {
   `;
 }
 
+/**
+ * Running cleaning program. The bar only fills when the machine reports real
+ * progress (Easy Clean stays at 0). There is no cancel button: aborting a
+ * cleaning program remotely is not verified.
+ */
+function renderCleaningView(st: MachineStatus): TemplateResult {
+  const waiting = st.actionRequired !== null;
+  const percent = st.progress !== null && st.progress > 0 ? st.progress : null;
+  return html`
+    <div class="brewing-view cleaning-view" ?data-waiting=${waiting}>
+      <div class="brewing-icon-wrap"><ha-icon icon="mdi:broom"></ha-icon></div>
+      <div class="brewing-info">
+        <span class="brewing-recipe">${st.state}</span>
+        ${waiting ? nothing : html`
+          <span class="brewing-activity" aria-live="polite">${localize(
+            st.autoConfirming ? "cleaning_view.auto_confirming" : "cleaning_view.running")}</span>
+          <div class="brewing-progress">
+            ${percent !== null
+              ? html`<div class="brewing-progress-fill" style="width: ${percent}%"></div>`
+              : html`<div class="cleaning-progress-run"></div>`}
+          </div>
+          ${percent !== null
+            ? html`<span class="brewing-percent">${Math.round(percent)}%</span>`
+            : nothing}
+        `}
+      </div>
+    </div>
+  `;
+}
+
 export function renderStatus(st: MachineStatus): TemplateResult {
+  if (st.isCleaning) return html`${renderCleaningView(st)}${renderActionAlert(st)}`;
   return html`
     <div class="status-section">
       <div class="state-row">
@@ -85,13 +116,17 @@ export function renderStatus(st: MachineStatus): TemplateResult {
       </div>
     </div>
 
-    ${st.actionRequired ? html`
-      <div class="action-alert">
-        <ha-icon icon="mdi:alert-circle"></ha-icon>
-        <span>${st.actionRequired}</span>
-      </div>
-    ` : nothing}
+    ${renderActionAlert(st)}
   `;
+}
+
+function renderActionAlert(st: MachineStatus) {
+  return st.actionRequired ? html`
+    <div class="action-alert">
+      <ha-icon icon="mdi:alert-circle"></ha-icon>
+      <span>${st.actionRequired}</span>
+    </div>
+  ` : nothing;
 }
 
 export function renderBrewingView(

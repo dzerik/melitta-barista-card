@@ -237,5 +237,9 @@
   "care": {
     "tap_to_start": "Palieskite, kad pradėtumėte",
     "tap_again": "Palieskite dar kartą, kad pradėtumėte"
+  },
+  "cleaning_view": {
+    "running": "Vykdoma…",
+    "auto_confirming": "Patvirtinama automatiškai…"
   }
 }

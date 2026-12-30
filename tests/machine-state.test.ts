@@ -222,7 +222,7 @@ describe("token → card-i18n-key maps (spec §7.2 Zone C-B, normative)", () => 
   const SUB_PROCESS_TOKENS = ["GRINDING", "COFFEE", "STEAM", "WATER", "PREPARE"];
   const MANIPULATION_TOKENS = [
     "NONE", "BU_REMOVED", "TRAYS_MISSING", "EMPTY_TRAYS", "FILL_WATER",
-    "CLOSE_POWDER_LID", "FILL_POWDER", "MOVE_CUP_TO_FROTHER", "FLUSH_REQUIRED",
+    "CLOSE_POWDER_LID", "FILL_POWDER", "MOVE_CUP_TO_FROTHER", "FLUSH_REQUIRED", "EASY_CLEAN_CONFIRM",
   ];
 
   it("covers every §3.2 status token", () => {

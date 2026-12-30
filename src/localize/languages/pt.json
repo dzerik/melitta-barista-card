@@ -237,5 +237,9 @@
   "care": {
     "tap_to_start": "Toque para iniciar",
     "tap_again": "Toque novamente para iniciar"
+  },
+  "cleaning_view": {
+    "running": "Em curso…",
+    "auto_confirming": "A confirmar automaticamente…"
   }
 }

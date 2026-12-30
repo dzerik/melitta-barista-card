@@ -237,5 +237,9 @@
   "care": {
     "tap_to_start": "Käynnistä napauttamalla",
     "tap_again": "Käynnistä napauttamalla uudelleen"
+  },
+  "cleaning_view": {
+    "running": "Käynnissä…",
+    "auto_confirming": "Vahvistetaan automaattisesti…"
   }
 }

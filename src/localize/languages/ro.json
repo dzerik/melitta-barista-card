@@ -237,5 +237,9 @@
   "care": {
     "tap_to_start": "Atingeți pentru a porni",
     "tap_again": "Atingeți din nou pentru a porni"
+  },
+  "cleaning_view": {
+    "running": "În curs…",
+    "auto_confirming": "Se confirmă automat…"
   }
 }

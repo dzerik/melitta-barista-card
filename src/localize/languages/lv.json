@@ -237,5 +237,9 @@
   "care": {
     "tap_to_start": "Pieskarieties, lai sāktu",
     "tap_again": "Pieskarieties vēlreiz, lai sāktu"
+  },
+  "cleaning_view": {
+    "running": "Notiek…",
+    "auto_confirming": "Tiek apstiprināts automātiski…"
   }
 }

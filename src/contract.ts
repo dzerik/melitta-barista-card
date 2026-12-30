@@ -48,8 +48,11 @@ export interface StatusTokens {
   manipulation_token: string | null;
   /** InfoMessage flag tokens (frozen list, spec §3.4). */
   info_messages: string[];
+  bean_notice?: "FILL_BEANS";
   is_brewing: boolean;
   awaiting_confirmation: boolean;
+  /** Home Assistant answers the current prompt itself (absent on older integrations). */
+  auto_confirming?: boolean;
 }
 
 /** One stacked liquid layer of a drink icon, bottom→top (spec §3.6). */
@@ -448,9 +451,11 @@ export function readStatusTokens(
     process_token: optString(stateEntityAttrs.process_token),
     sub_process_token: optString(stateEntityAttrs.sub_process_token),
     manipulation_token: optString(stateEntityAttrs.manipulation_token),
+    ...(stateEntityAttrs.bean_notice === "FILL_BEANS" ? { bean_notice: "FILL_BEANS" as const } : {}),
     info_messages: Array.isArray(raw) ? raw.filter((m): m is string => typeof m === "string") : [],
     is_brewing: stateEntityAttrs.is_brewing === true,
     awaiting_confirmation: stateEntityAttrs.awaiting_confirmation === true,
+    ...(stateEntityAttrs.auto_confirming === true ? { auto_confirming: true } : {}),
   };
 }
 

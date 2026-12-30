@@ -984,7 +984,14 @@ export class MelittaBaristaCard extends LitElement {
     const hideControls = offline && this._config.hide_offline_controls === true;
     const brewing = !offline && st.isBrewing;
     const showMenu = offline || st.isReady;
-    const notices = careNotices(this.hass, this._entity("sensor", "connection")?.attributes.entry_id, this._tokens?.info_messages ?? []);
+    const info = (this._tokens?.info_messages ?? []).filter(
+      token => token !== "EASY_CLEAN" || this._tokens?.process_token !== "EASY_CLEAN",
+    );
+    if (this._tokens?.bean_notice) info.push(this._tokens.bean_notice);
+    const notices = careNotices(this.hass, this._entity("sensor", "connection")?.attributes.entry_id, info);
+    if (this._tokens?.process_token === "EASY_CLEAN") {
+      notices.items = notices.items.filter(item => item.action !== "easy_clean");
+    }
 
     return html`<ha-card style=${this._scaleStyle()} ?data-offline=${offline}
       @click=${this._captureCareClick} @keydown=${this._captureKeyRepeat}>

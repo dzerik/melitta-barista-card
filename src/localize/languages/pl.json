@@ -237,5 +237,9 @@
   "care": {
     "tap_to_start": "Dotknij, aby rozpocząć",
     "tap_again": "Dotknij ponownie, aby rozpocząć"
+  },
+  "cleaning_view": {
+    "running": "W toku…",
+    "auto_confirming": "Potwierdzanie automatyczne…"
   }
 }

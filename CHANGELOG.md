@@ -1,8 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [2.20.0] — 2026-12-30
 
 - Fix the DirectKey editor ignoring the stored milk preparation and shots. Warm milk opened as milk froth and coffee as one shot (none for the second ingredient), and saving any other change wrote those values to the machine.
+- Show a running cleaning program as prominently as a brew, with a moving bar. A percentage appears only when the machine reports one.
+- Do not ask for a confirmation that Home Assistant already gives. Needs an integration that reports `auto_confirming`; older versions show the prompt as before.
+- Keep unrelated prompts visible during Easy Clean and honor reduced motion for progress indicators.
+- Show a machine-reported, unnumbered bean warning alongside existing hopper warnings.
 
 ## [2.19.0] — 2026-12-28
 
