@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Fix the DirectKey editor ignoring the stored milk preparation and shots. Warm milk opened as milk froth and coffee as one shot (none for the second ingredient), and saving any other change wrote those values to the machine.
+
 ## [2.19.0] — 2026-12-28
 
 - Show Melitta and Nivona drink statistics in the same grid with classic or glass cups. Keep the actual total separate from overlapping operation counters and expose all readings and timestamps in Details.

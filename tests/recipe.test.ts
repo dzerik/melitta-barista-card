@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   defaultRecipe,
+  displayedMilkMode,
   fromDkRecipe,
   toServicePayload,
   SHOTS_TO_STRING,
@@ -66,6 +67,29 @@ describe("fromDkRecipe -> toServicePayload round-trip", () => {
       process: "none", intensity: "medium", aroma: "standard",
       temperature: "normal", shots: "none", portion_ml: 0,
     });
+  });
+});
+
+describe("fromDkRecipe shots", () => {
+  // The integration reports DirectKey shots as words; numbers are the older form.
+  it.each([["none", 0], ["one", 1], ["two", 2], ["three", 3]] as const)(
+    "reads %s and %i alike", (word, number) => {
+      for (const value of [word, number]) {
+        const rc = fromDkRecipe({ ...dkRecipe, c1_shots: value, c2_shots: value });
+        expect([rc.c1.shots, rc.c2.shots]).toEqual([word, word]);
+      }
+    });
+
+  it("keeps warm milk warm when an unrelated setting is saved", () => {
+    const rc = fromDkRecipe({ ...dkRecipe, c2_process: "milk", c2_shots: "one" });
+    expect(displayedMilkMode(rc.c2)).toBe("warm_milk");
+    rc.c1 = { ...rc.c1, portion_ml: 100 };
+    expect(toServicePayload(rc).shots2).toBe("one");
+  });
+
+  it("falls back for unknown values", () => {
+    const rc = fromDkRecipe({ ...dkRecipe, c1_shots: "many" as never, c2_shots: 9 });
+    expect([rc.c1.shots, rc.c2.shots]).toEqual(["one", "none"]);
   });
 });
 

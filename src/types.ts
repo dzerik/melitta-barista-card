@@ -1,3 +1,5 @@
+import type { Shots } from "./const";
+
 export interface MelittaCardConfig {
   type: string;
   name?: string;
@@ -38,13 +40,13 @@ export interface DirectKeyRecipe {
   c1_intensity: string;
   c1_aroma: string;
   c1_temperature: string;
-  c1_shots: number;
+  c1_shots: Shots | number;
   c1_portion_ml: number;
   c2_process: string;
   c2_intensity: string;
   c2_aroma: string;
   c2_temperature: string;
-  c2_shots: number;
+  c2_shots: Shots | number;
   c2_portion_ml: number;
 }
 

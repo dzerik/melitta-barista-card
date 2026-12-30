@@ -54,6 +54,13 @@ export function defaultRecipe(): RecipeComponents {
   return { c1: defaultComponent1(), c2: defaultComponent2() };
 }
 
+/** The integration reports shots as words; numbers are the older form. */
+function readShots(value: Shots | number | undefined, fallback: Shots): Shots {
+  const known = Object.values(SHOTS_TO_STRING);
+  if (typeof value === "string") return known.includes(value) ? value : fallback;
+  return value === undefined ? fallback : SHOTS_TO_STRING[value] ?? fallback;
+}
+
 export function fromDkRecipe(r: DirectKeyRecipe): RecipeComponents {
   return {
     c1: {
@@ -61,7 +68,7 @@ export function fromDkRecipe(r: DirectKeyRecipe): RecipeComponents {
       intensity: (r.c1_intensity as Intensity) || "medium",
       aroma: (r.c1_aroma as Aroma) || "standard",
       temperature: (r.c1_temperature as Temperature) || "normal",
-      shots: SHOTS_TO_STRING[r.c1_shots] || "one",
+      shots: readShots(r.c1_shots, "one"),
       portion_ml: r.c1_portion_ml || 40,
     },
     c2: {
@@ -69,7 +76,7 @@ export function fromDkRecipe(r: DirectKeyRecipe): RecipeComponents {
       intensity: (r.c2_intensity as Intensity) || "medium",
       aroma: (r.c2_aroma as Aroma) || "standard",
       temperature: (r.c2_temperature as Temperature) || "normal",
-      shots: SHOTS_TO_STRING[r.c2_shots] || "none",
+      shots: readShots(r.c2_shots, "none"),
       portion_ml: r.c2_portion_ml || 0,
     },
   };
