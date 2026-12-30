@@ -19,6 +19,10 @@ export interface RecipesSectionProps {
   dkActive: boolean;
   onSelect: (name: string) => void;
   onBrew: () => void;
+  /** Long press on a tile, or its context menu: show what is in the drink. */
+  onLongPressStart?: (name: string) => void;
+  onLongPressCancel?: () => void;
+  onDetails?: (name: string) => void;
   /** Favorites are being edited: the tiles neither select nor brew. */
   locked?: boolean;
   /** Star state per recipe name; null (or absent) renders the tile without a star. */
@@ -48,6 +52,14 @@ export function renderRecipes(props: RecipesSectionProps): TemplateResult {
           <button type="button" class="recipe-card"
             ?data-selected=${isSelected}
             ?disabled=${props.locked === true || props.disabledFor?.(name) === true}
+            @pointerdown=${() => props.onLongPressStart?.(name)}
+            @pointerup=${() => props.onLongPressCancel?.()}
+            @pointerleave=${() => props.onLongPressCancel?.()}
+            @contextmenu=${(e: Event) => {
+              if (!props.onDetails) return;
+              e.preventDefault();
+              props.onDetails(name);
+            }}
             @click=${() => {
               if (isSelected) {
                 props.onBrew();

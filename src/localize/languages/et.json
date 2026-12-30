@@ -208,7 +208,8 @@
     "minutes": "{value} min"
   },
   "edit_dialog": {
-    "title": "Muuda: {drink}"
+    "title": "Muuda: {drink}",
+    "once_hint": "Ainult selle tassi jaoks. Masinas olev retsept jääb muutmata."
   },
   "editor": {
     "device": "Seade",

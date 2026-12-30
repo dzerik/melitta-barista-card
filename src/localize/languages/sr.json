@@ -208,7 +208,8 @@
     "minutes": "{value} мин"
   },
   "edit_dialog": {
-    "title": "Уреди: {drink}"
+    "title": "Уреди: {drink}",
+    "once_hint": "Само за ову шољу. Рецепт на апарату остаје непромењен."
   },
   "editor": {
     "device": "Уређај",

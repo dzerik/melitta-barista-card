@@ -115,7 +115,8 @@ describe("sort mode rendering", () => {
   it("outside sort mode there are no drag handlers and taps work", () => {
     const p = props({ sorting: false });
     const tpl = renderFavorites(p);
-    expect(handlers(tpl, "pointerdown")).toHaveLength(0);
+    handlers(tpl, "pointerdown").forEach((down) => down({ pointerId: 1 }));
+    expect(p.onDragStart).not.toHaveBeenCalled();
     expect(boolAttrs(tpl, "data-sorting")).toEqual([false]);
     handlers(tpl, "click")[0]();
     expect(p.onTileClick).toHaveBeenCalledWith("a");

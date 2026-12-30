@@ -208,7 +208,8 @@
     "minutes": "{value} min"
   },
   "edit_dialog": {
-    "title": "Edytuj: {drink}"
+    "title": "Edytuj: {drink}",
+    "once_hint": "Tylko dla tej filiżanki. Przepis w ekspresie pozostaje bez zmian."
   },
   "editor": {
     "device": "Urządzenie",

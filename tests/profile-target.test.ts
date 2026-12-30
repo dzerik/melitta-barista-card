@@ -70,6 +70,7 @@ it("keeps the pressed recipe profile when it changes during the long press", asy
     card._startDkLongPress("espresso", RECIPE);
     card.hass = state(2);
     vi.advanceTimersByTime(1000);
+    card._detailsModel(card._details).onEdit();
     card._saveDirectkey();
     await Promise.resolve();
     expect(callService).toHaveBeenCalledWith("melitta_barista", "save_directkey",

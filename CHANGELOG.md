@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+- Press and hold a drink tile (or open its context menu) to see what is in it: each ingredient in order with amount, intensity, aroma, temperature, shots and bean hopper. Works on profile recipes, all machine recipes and favorites, and never starts a drink.
+- The pencil in that view opens the editor. Profile recipes are saved as before; machine recipes are adapted and brewed once, leaving the original unchanged. Holding a profile recipe previously opened the editor directly.
+- Redesign the recipe editor. It follows light and dark themes, shows the cup while you edit, draws the slider tracks and hides settings that do not apply to an ingredient. The Freestyle section uses the same controls.
+
 ## [2.19.0] — 2026-12-28
 
 - Show Melitta and Nivona drink statistics in the same grid with classic or glass cups. Keep the actual total separate from overlapping operation counters and expose all readings and timestamps in Details.

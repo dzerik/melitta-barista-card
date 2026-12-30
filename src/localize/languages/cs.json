@@ -208,7 +208,8 @@
     "minutes": "{value} min"
   },
   "edit_dialog": {
-    "title": "Upravit: {drink}"
+    "title": "Upravit: {drink}",
+    "once_hint": "Jen pro tento šálek. Recept v kávovaru zůstane beze změny."
   },
   "editor": {
     "device": "Zařízení",

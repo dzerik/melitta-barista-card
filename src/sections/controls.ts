@@ -50,13 +50,14 @@ export function renderPortion(
   const valueLabel = unit === null || unit === "ml"
     ? localize("freestyle.portion_value", { value })
     : `${value} ${unit}`;
+  const fill = max > min ? Math.min(100, Math.max(0, (value - min) / (max - min) * 100)) : 0;
   return html`
     <div class="portion-row ${disabled ? "freestyle-disabled" : ""}">
       <div class="portion-header">
         <span class="portion-label">${label}</span>
         <span class="portion-value">${valueLabel}</span>
       </div>
-      <input type="range" class="portion-slider"
+      <input type="range" class="portion-slider" style="--mbc-fill: ${fill}%"
         aria-label=${label} aria-valuetext=${valueLabel} ?disabled=${disabled}
         min=${min} max=${max} step=${step} .value=${String(value)}
         @input=${(e: Event) => onChange(parseInt((e.target as HTMLInputElement).value) || 0)} />
@@ -73,6 +74,8 @@ export interface ComponentFormOptions {
   allowNoneProcess: boolean;
   /** Dialog uses the long "Temperature" label, freestyle the short "Temp". */
   longTemperatureLabel?: boolean;
+  /** Leave out settings that do not apply to the process instead of dimming them. */
+  hideInactive?: boolean;
   /** Only Freestyle brewing accepts hopper overrides. */
   hopperOptions?: readonly string[];
   /**
@@ -95,7 +98,11 @@ export function renderComponentForm(opts: ComponentFormOptions): TemplateResult 
   // applies_to filtering per component process (§6.1.1); legacy vocabs fall
   // back to the historical coffee-only rule inside parameterEnabledFor.
   const enabled = (family: string): boolean => parameterEnabledFor(vocab, family, spec.process);
-  const shown = (family: string): boolean => parameterRendered(vocab, family);
+  const noneInactive = allowNoneProcess && isNone;
+  const inactive = (family: string): boolean => family === "portion_ml" ? noneInactive
+    : (family === "temperature" && noneInactive) || !enabled(family);
+  const shown = (family: string): boolean => parameterRendered(vocab, family)
+    && !(opts.hideInactive && family !== "process" && inactive(family));
   const unit = (vocab as Partial<ResolvedParameters>).portionUnit ?? null;
 
   return html`
@@ -112,7 +119,7 @@ export function renderComponentForm(opts: ComponentFormOptions): TemplateResult 
         : nothing}
       ${shown("portion_ml")
         ? renderPortion(localize("freestyle.portion"), spec.portion_ml, limits.min, limits.max, limits.step,
-            (v) => onChange({ portion_ml: v }), allowNoneProcess && isNone, unit)
+            (v) => onChange({ portion_ml: v }), inactive("portion_ml"), unit)
         : nothing}
       ${opts.hopperOptions?.length
         ? renderSegment(localize("freestyle.bean_hopper"), opts.hopperOptions, spec.blend ?? "hopper_1",
@@ -120,21 +127,21 @@ export function renderComponentForm(opts: ComponentFormOptions): TemplateResult 
         : nothing}
       ${shown("intensity")
         ? renderSegment(localize("freestyle.intensity"), vocab.intensities, spec.intensity,
-            (v) => onChange({ intensity: v as Intensity }), !enabled("intensity"), "intensity")
+            (v) => onChange({ intensity: v as Intensity }), inactive("intensity"), "intensity")
         : nothing}
       ${shown("aroma")
         ? renderSegment(localize("freestyle.aroma"), vocab.aromas, spec.aroma,
-            (v) => onChange({ aroma: v as Aroma }), !enabled("aroma"), "aroma")
+            (v) => onChange({ aroma: v as Aroma }), inactive("aroma"), "aroma")
         : nothing}
       ${shown("temperature")
         ? renderSegment(localize(opts.longTemperatureLabel ? "freestyle.temperature" : "freestyle.temp"),
             vocab.temperatures, spec.temperature,
             (v) => onChange({ temperature: v as Temperature }),
-            (allowNoneProcess && isNone) || !enabled("temperature"), "temperature")
+            inactive("temperature"), "temperature")
         : nothing}
       ${shown("shots")
         ? renderSegment(localize("freestyle.shots"), vocab.shots, spec.shots,
-            (v) => onChange({ shots: v as Shots }), !enabled("shots"), "shots")
+            (v) => onChange({ shots: v as Shots }), inactive("shots"), "shots")
         : nothing}
     </div>
   `;

@@ -208,7 +208,8 @@
     "minutes": "{value} min"
   },
   "edit_dialog": {
-    "title": "Editare: {drink}"
+    "title": "Editare: {drink}",
+    "once_hint": "Doar pentru această ceașcă. Rețeta din aparat rămâne neschimbată."
   },
   "editor": {
     "device": "Dispozitiv",

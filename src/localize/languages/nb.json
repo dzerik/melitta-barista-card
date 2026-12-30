@@ -208,7 +208,8 @@
     "minutes": "{value} min"
   },
   "edit_dialog": {
-    "title": "Rediger: {drink}"
+    "title": "Rediger: {drink}",
+    "once_hint": "Bare for denne koppen. Oppskriften på maskinen forblir uendret."
   },
   "editor": {
     "device": "Enhet",

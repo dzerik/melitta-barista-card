@@ -75,6 +75,29 @@ export function fromDkRecipe(r: DirectKeyRecipe): RecipeComponents {
   };
 }
 
+/** Read flat `c1_*`/`c2_*` fields; recipes report shots as words, DirectKey slots as numbers. */
+export function fromRecipeFields(raw: Record<string, unknown>): RecipeComponents {
+  const read = (comp: "c1" | "c2", fallback: ComponentSpec): ComponentSpec => {
+    const field = (key: string) => raw[`${comp}_${key}`];
+    const word = <T extends string>(key: string, other: T): T => {
+      const value = field(key);
+      return typeof value === "string" && value ? value as T : other;
+    };
+    const shots = field("shots");
+    const blend = field("blend");
+    return {
+      process: word("process", fallback.process),
+      intensity: word("intensity", fallback.intensity),
+      aroma: word("aroma", fallback.aroma),
+      temperature: word("temperature", fallback.temperature),
+      shots: typeof shots === "number" ? SHOTS_TO_STRING[shots] ?? fallback.shots : word("shots", fallback.shots),
+      portion_ml: Number(field("portion_ml")) || 0,
+      ...(typeof blend === "string" && blend ? { blend } : {}),
+    };
+  };
+  return { c1: read("c1", defaultComponent1()), c2: read("c2", defaultComponent2()) };
+}
+
 /** Serialize the legacy service fields, resolving explicit milk modes locally. */
 export function toServicePayload(rc: RecipeComponents): Record<string, string | number> {
   return {

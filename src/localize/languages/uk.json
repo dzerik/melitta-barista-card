@@ -208,7 +208,8 @@
     "minutes": "{value} хв"
   },
   "edit_dialog": {
-    "title": "Змінити: {drink}"
+    "title": "Змінити: {drink}",
+    "once_hint": "Лише для цієї чашки. Рецепт у машині залишиться без змін."
   },
   "editor": {
     "device": "Пристрій",

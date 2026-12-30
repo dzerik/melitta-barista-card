@@ -208,7 +208,8 @@
     "minutes": "{value} min"
   },
   "edit_dialog": {
-    "title": "Bewerken: {drink}"
+    "title": "Bewerken: {drink}",
+    "once_hint": "Alleen voor dit kopje. Het recept op de machine blijft ongewijzigd."
   },
   "editor": {
     "device": "Apparaat",
