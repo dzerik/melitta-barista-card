@@ -270,7 +270,10 @@ it("binds the real Freestyle and DirectKey forms to their outgoing requests", as
   const requests: unknown[][] = [];
   const card = new MelittaBaristaCard() as any;
   card.setConfig({ type: "custom:melitta-barista-card", entity_prefix: "machine" });
-  card.hass = { states: { "select.machine_profile": { state: "Profile 3", attributes: {
+  card.hass = { states: {
+    "sensor.machine_connection": { state: "Connected", attributes: { entry_id: "A" } },
+    "sensor.machine_state": { state: "Ready", attributes: {} },
+    "select.machine_profile": { state: "Profile 3", attributes: {
     active_profile: 3, directkey_recipes: { 3: { Milk: milkRecipe() } },
   } } }, callService: async (...args: unknown[]) => { requests.push(args); } };
   card._fsRecipe = fromDkRecipe(milkRecipe());
@@ -279,6 +282,7 @@ it("binds the real Freestyle and DirectKey forms to their outgoing requests", as
   click(buttons(controls[0]).find(b => b.values.at(-1) === "Milk")!);
   click(buttons(controls[1]).find(b => b.values.at(-1) === "Milk Froth")!);
   card._brewFreestyle();
+  await Promise.resolve();
   expect(requests[0]).toMatchObject(["melitta_barista", "brew_freestyle", { shots1: "one", shots2: "none" }]);
   card._openEditDialog("milk", milkRecipe());
   controls = templates(card._renderEditDialog()).filter(t => t.strings.some(s => s.includes('class="segment-label"')) && t.values.includes("Milk mode"));

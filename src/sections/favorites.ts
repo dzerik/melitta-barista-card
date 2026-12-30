@@ -35,6 +35,10 @@ export interface FavoritesSectionProps {
   withHeading: boolean;
   onTileClick: (id: string) => void;
   onToggleTwoCups: () => void;
+  /** Long press on a tile, or its context menu: show what is in the drink. */
+  onLongPressStart?: (id: string) => void;
+  onLongPressCancel?: () => void;
+  onDetails?: (id: string) => void;
   onAcceptChange: (id: string) => void;
   /** Hint of an unavailable favorite: its recipe tile and star are gone. */
   onRemove: (id: string) => void;
@@ -164,10 +168,16 @@ export function renderFavorites(props: FavoritesSectionProps): TemplateResult | 
             aria-disabled=${unavailable && !props.sorting ? "true" : nothing}
             ?data-dragging=${props.dragId === id}
             ?data-drop-target=${props.dragId !== null && props.dragId !== id && props.dropIndex === index}
-            @pointerdown=${drag ? drag.down : nothing}
+            @pointerdown=${drag ? drag.down : () => { if (!unavailable) props.onLongPressStart?.(id); }}
             @pointermove=${drag ? drag.move : nothing}
-            @pointerup=${drag ? drag.up : nothing}
-            @pointercancel=${drag ? drag.cancel : nothing}
+            @pointerup=${drag ? drag.up : () => props.onLongPressCancel?.()}
+            @pointerleave=${drag ? nothing : () => props.onLongPressCancel?.()}
+            @contextmenu=${(e: Event) => {
+              if (props.sorting || unavailable || !props.onDetails) return;
+              e.preventDefault();
+              props.onDetails(id);
+            }}
+            @pointercancel=${drag ? drag.cancel : () => props.onLongPressCancel?.()}
             @click=${() => {
               if (props.sorting || unavailable) return;
               if (needsSnapshot) props.onAcceptChange(id);

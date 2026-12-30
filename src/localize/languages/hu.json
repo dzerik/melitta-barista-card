@@ -208,7 +208,8 @@
     "minutes": "{value} perc"
   },
   "edit_dialog": {
-    "title": "Szerkesztés: {drink}"
+    "title": "Szerkesztés: {drink}",
+    "once_hint": "Csak ehhez a csészéhez. A gépen lévő recept változatlan marad."
   },
   "editor": {
     "device": "Eszköz",

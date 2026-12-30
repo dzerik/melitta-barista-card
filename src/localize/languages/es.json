@@ -208,7 +208,8 @@
     "minutes": "{value} min"
   },
   "edit_dialog": {
-    "title": "Editar: {drink}"
+    "title": "Editar: {drink}",
+    "once_hint": "Solo para esta taza. La receta de la máquina no cambia."
   },
   "editor": {
     "device": "Dispositivo",

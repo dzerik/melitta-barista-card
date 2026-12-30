@@ -208,7 +208,8 @@
     "minutes": "{value} dk"
   },
   "edit_dialog": {
-    "title": "Düzenle: {drink}"
+    "title": "Düzenle: {drink}",
+    "once_hint": "Yalnızca bu fincan için. Makinedeki tarif değişmez."
   },
   "editor": {
     "device": "Cihaz",

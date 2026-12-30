@@ -20,7 +20,7 @@ export function freestylePreviewSpec(recipe: RecipeComponents): IconSpec | null 
   const components = [recipe.c1, recipe.c2].filter(c =>
     c.process !== "none" && Number.isFinite(c.portion_ml) && c.portion_ml > 0,
   );
-  if (!components.length) return null;
+  if (!components.length || components.some(c => c.process === "milk" && c.milk_mode === null)) return null;
   const total = components.reduce((sum, c) => sum + c.portion_ml, 0);
   const layers: IconSpecLayer[] = [];
   let foamMl = 0;

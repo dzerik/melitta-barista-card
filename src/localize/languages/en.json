@@ -259,7 +259,8 @@
     "minutes": "{value} min"
   },
   "edit_dialog": {
-    "title": "Edit: {drink}"
+    "title": "Edit: {drink}",
+    "once_hint": "For this cup only. The recipe on the machine stays unchanged."
   },
   "editor": {
     "device": "Device",

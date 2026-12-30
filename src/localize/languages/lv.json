@@ -208,7 +208,8 @@
     "minutes": "{value} min"
   },
   "edit_dialog": {
-    "title": "Rediģēt: {drink}"
+    "title": "Rediģēt: {drink}",
+    "once_hint": "Tikai šai tasei. Recepte aparātā paliek nemainīga."
   },
   "editor": {
     "device": "Ierīce",

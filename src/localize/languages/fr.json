@@ -208,7 +208,8 @@
     "minutes": "{value} min"
   },
   "edit_dialog": {
-    "title": "Modifier : {drink}"
+    "title": "Modifier : {drink}",
+    "once_hint": "Pour cette tasse uniquement. La recette de la machine reste inchangée."
   },
   "editor": {
     "device": "Appareil",

@@ -39,6 +39,8 @@ export interface DirectKeySectionProps {
   onCardClick: (cat: string) => void;
   onLongPressStart: (cat: string, recipe: DirectKeyRecipe) => void;
   onLongPressCancel: () => void;
+  /** Context menu of a tile (right click or menu key): same view as the long press. */
+  onDetails?: (cat: string) => void;
   onToggleTwoCups: () => void;
   /** Favorites are being edited: the tiles neither select, brew nor open the editor. */
   locked?: boolean;
@@ -71,7 +73,8 @@ export function renderDirectKey(props: DirectKeySectionProps): TemplateResult | 
             @pointerdown=${() => props.onLongPressStart(cat, recipe)}
             @pointerup=${() => props.onLongPressCancel()}
             @pointerleave=${() => props.onLongPressCancel()}
-            @contextmenu=${(e: Event) => e.preventDefault()}>
+            @pointercancel=${() => props.onLongPressCancel()}
+            @contextmenu=${(e: Event) => { e.preventDefault(); props.onDetails?.(cat); }}>
             ${renderDkIcon(cat, catModel.icon, props.icons?.[cat], props.cupStyle)}
             ${hasDetails ? renderDkRecipeInfo(recipe) : nothing}
             <span class="dk-card-label">

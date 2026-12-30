@@ -208,7 +208,8 @@
     "minutes": "{value} min."
   },
   "edit_dialog": {
-    "title": "Redaguoti: {drink}"
+    "title": "Redaguoti: {drink}",
+    "once_hint": "Tik šiam puodeliui. Aparate esantis receptas nesikeičia."
   },
   "editor": {
     "device": "Įrenginys",

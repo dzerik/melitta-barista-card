@@ -66,8 +66,8 @@ describe("favorite edit dialog", () => {
 });
 
 describe("favorite dialog colors", () => {
-  it("replaces the fixed white tints with theme-aware ones, in this dialog only", () => {
-    const rule = cardStyles.cssText.match(/\.fav-edit-dialog\s*\{([^}]*)\}/)?.[1] ?? "";
+  it("replaces the fixed white tints with theme-aware ones, like every card dialog", () => {
+    const rule = cardStyles.cssText.match(/\n\s*\.edit-dialog\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(rule).toContain("--mbc-border: var(--mbc-tile-border)");
     expect(rule).toContain("--mbc-surface: var(--mbc-tile-surface)");
     expect(rule).toContain("--mbc-surface-hover: var(--mbc-tile-hover)");

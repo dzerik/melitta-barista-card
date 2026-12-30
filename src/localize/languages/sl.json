@@ -208,7 +208,8 @@
     "minutes": "{value} min"
   },
   "edit_dialog": {
-    "title": "Uredi: {drink}"
+    "title": "Uredi: {drink}",
+    "once_hint": "Samo za to skodelico. Recept na aparatu ostane nespremenjen."
   },
   "editor": {
     "device": "Naprava",

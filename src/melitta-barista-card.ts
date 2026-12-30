@@ -21,6 +21,8 @@ import type {
 import {
   defaultRecipe,
   fromDkRecipe,
+  fromRecipeFields,
+  hasRecipeFields,
   type RecipeComponents,
   type ComponentSpec,
 } from "./recipe";
@@ -33,11 +35,12 @@ import {
   renderBrewingView,
 } from "./sections/status";
 import { renderDirectKey } from "./sections/directkey";
+import { renderRecipeDetails } from "./sections/recipe-details";
 import { renderRecipes, renderProfileTabs } from "./sections/recipes";
 import { renderFavorites, renderFavoriteIcon } from "./sections/favorites";
 import { renderFavoriteEditDialog } from "./sections/favorite-edit-dialog";
 import { BrewGuard } from "./brew-guard";
-import { FavoritesController, favoritesView, profileModel } from "./favorites-controller";
+import { FavoritesController, favoritesView, liveFor, profileModel } from "./favorites-controller";
 import { recipeCatalogName, recipeSourceForName, supportsFavorites, type DirectKeyCategory } from "./favorites";
 import { renderCareReadings, renderReadings, visibleReadings } from "./sections/retained";
 import { careNotices } from "./care-notices";
@@ -98,6 +101,13 @@ import "./editor";
 import "./sommelier";
 import { profileOptionForSlot } from "./profile";
 
+/** The drink whose composition is shown; its values are read live on every render. */
+type DetailsTarget =
+  | { kind: "directkey"; category: string; profileId: number }
+  | { kind: "recipe"; name: string }
+  | { kind: "mycoffee"; slot: number; label: string }
+  | { kind: "favorite"; id: string };
+
 interface SettingsRegistry {
   entities?: Record<string, {device_id?: string; platform?: string; translation_key?: string; unique_id?: string}>;
   devices?: Record<string, {manufacturer?: string}>;
@@ -125,10 +135,12 @@ export class MelittaBaristaCard extends LitElement {
   private _selectionPrefix?: string | null;
   private _detached = false;
   @state() private _twoCups = false;
-  // Recipe edit dialog
+  // Recipe details (long press)
+  @state() private _details: (DetailsTarget & { prefix: string; entryId: unknown }) | null = null;
+  // Recipe edit dialog; without a category the draft is brewed once and never saved
   @state() private _editDk: {
-    category: string;
-    recipe: DirectKeyRecipe;
+    category: string | null;
+    label: string;
     profileId: number;
     prefix: string;
     entryId: unknown;
@@ -144,6 +156,8 @@ export class MelittaBaristaCard extends LitElement {
   // Long press
   private _dkLongPressTimer: ReturnType<typeof setTimeout> | null = null;
   private _dkLongPressTriggered = false;
+  /** The pointer that opened the details is still down; its click belongs to the long press. */
+  private _releasePending = false;
 
   // Derived (non-reactive) device info
   private _detectedName: string | null = null;
@@ -236,6 +250,7 @@ export class MelittaBaristaCard extends LitElement {
     this._cancelDkLongPress();
     this._careArm.disarm();
     this._closeEditDialog();
+    this._details = null;
     this._config = {
       ...config,
       show_header: config.show_header !== false,
@@ -356,7 +371,9 @@ export class MelittaBaristaCard extends LitElement {
     this._menu.updateScope(JSON.stringify(["melitta-card-menu-v1", user, entry, prefix]), persist);
     if (this._offline) {
       this._cancelDkLongPress();
+      this._dkLongPressTriggered = false;
       if (this._editDk) this._closeEditDialog();
+      this._details = null;
       this._confirmKey = null;
       this._careArm.disarm();
     } else {
@@ -397,10 +414,24 @@ export class MelittaBaristaCard extends LitElement {
       const last = previous.states[`select.${prefix}_recipe`]?.state;
       if (current !== last && current !== this._armedRecipe) this._armedRecipe = null;
     }
-    if (this._editDk && (this._editDk.prefix !== prefix ||
-        this._editDk.entryId !== this.hass.states[`sensor.${prefix}_connection`]?.attributes.entry_id)) {
-      this._closeEditDialog();
+    if (this._editDk && !this._sameMachine(this._editDk)) this._closeEditDialog();
+    if (this._details && (!this._sameMachine(this._details) || !this._detailsModel(this._details))) {
+      this._dismissDialogs();
     }
+  }
+
+  protected updated(changedProps: PropertyValues): void {
+    // Keys must reach the dialog, not the tile behind it that opened it.
+    if ((changedProps.has("_details") && this._details) ||
+        (changedProps.has("_editDk") && this._editDk)) {
+      this.renderRoot.querySelector<HTMLElement>(".edit-dialog")?.focus();
+    }
+  }
+
+  private _sameMachine(target: { prefix: string; entryId: unknown }): boolean {
+    const prefix = this._getPrefix();
+    return target.prefix === prefix &&
+      target.entryId === this.hass.states[`sensor.${prefix}_connection`]?.attributes.entry_id;
   }
 
   /**
@@ -683,7 +714,7 @@ export class MelittaBaristaCard extends LitElement {
   // -- Actions --
 
   private _startDrink(send: () => Promise<unknown>): void {
-    if (this._brewGuard.busy || this._fav.sorting || this._detached) return;
+    if (this._details || this._editDk || this._brewGuard.busy || this._fav.sorting || this._detached) return;
     this._fav.write(() => this._brewGuard.run(send));
   }
 
@@ -729,24 +760,75 @@ export class MelittaBaristaCard extends LitElement {
     api.toggleSwitch(this.hass, prefix, key, turnOn);
   }
 
-  private _saveDirectkey(): void {
-    if (!this._editDk || !this._editState) return;
+  /** A missing second hopper must never silently become hopper one. */
+  private _canAdapt(recipe: RecipeComponents): boolean {
+    if (!contractAllowsFreestyle(this._contract)) return false;
+    const vocab = resolveParameters(this._contract);
+    return [recipe.c1, recipe.c2].every(c => c.process !== "coffee" || !c.blend ||
+      c.blend === "hopper_1" || freestyleHoppers(vocab, c.process).includes(c.blend));
+  }
+
+  /** A renamed selector may now belong to another coffee machine. */
+  private _ownsRecipeEntities(profile: boolean): boolean {
     const prefix = this._getPrefix();
-    if (!prefix) return;
-    if (this._editDk.prefix !== prefix ||
-        this._editDk.entryId !== this.hass.states[`sensor.${prefix}_connection`]?.attributes.entry_id) {
+    if (!prefix) return false;
+    const registry = (this.hass as SettingsRegistry).entities;
+    const suffix = profile ? this._dkModel().profileSelectSuffix : "recipe";
+    const devices = [
+      `sensor.${prefix}_connection`, `sensor.${prefix}_state`, `select.${prefix}_${suffix}`,
+    ].map(id => registry?.[id]?.device_id).filter(Boolean);
+    return new Set(devices).size <= 1;
+  }
+
+  private _canSubmitRecipe(): boolean {
+    const edit = this._editDk;
+    const recipe = this._editState;
+    if (!edit || !recipe || this._editSaving || this._offline || this._detached ||
+        !this._sameMachine(edit) || this._fav.sorting || this._brewGuard.busy) return false;
+    const { st } = this._careContext();
+    if (!st.isConnected || !st.isReady) return false;
+    const once = edit.category === null;
+    if (!this._ownsRecipeEntities(!once)) return false;
+    const action = once ? "brew_freestyle" : "save_directkey";
+    if (this._contract?.actions?.find(a => a.action === action)?.available === false) return false;
+    if (once && !this._canAdapt(recipe)) return false;
+    if (edit.category !== null && !this._getDirectKeyData()?.profiles[edit.profileId]?.[edit.category]) return false;
+    return [recipe.c1, recipe.c2].every(c =>
+      c.process === "none" || (c.portion_ml > 0 && c.portion_ml <= 250 && c.portion_ml % 5 === 0 &&
+        !(c.process === "milk" && c.milk_mode === null)));
+  }
+
+  private _saveDirectkey(): void {
+    const edit = this._editDk;
+    const recipe = this._editState;
+    if (!edit || !recipe || edit.category === null || this._editSaving) return;
+    if (!this._sameMachine(edit)) {
       this._closeEditDialog();
       return;
     }
+    if (!this._canSubmitRecipe()) return;
     this._editSaving = true;
-    api.saveDirectkey(this.hass, prefix, this._editDk.category, this._editDk.profileId, this._editState)
+    api.saveDirectkey(this.hass, edit.prefix, edit.category, edit.profileId, recipe)
       .then(() => {
-        this._editDk = null;
-        this._editState = null;
-        this._editSaving = false;
+        if (this._editDk !== edit) return;
+        if (this._editState === recipe) this._closeEditDialog();
+        else this._editSaving = false;
       }).catch(() => {
-        this._editSaving = false;
+        if (this._editDk === edit) this._editSaving = false;
       });
+  }
+
+  /** Brew the adapted machine recipe once; the recipe itself is never written. */
+  private _brewDraft(): void {
+    const edit = this._editDk;
+    const recipe = this._editState;
+    const prefix = this._getPrefix();
+    if (!edit || edit.category !== null || !recipe || !prefix || !this._canSubmitRecipe()) return;
+    this._closeEditDialog();
+    this._clearDrinkSelection();
+    this._fav.clearSelection();
+    this._startDrink(() => api.brewFreestyle(
+      this.hass, prefix, edit.label, recipe, resolveParameters(this._contract)));
   }
 
   /**
@@ -837,14 +919,28 @@ export class MelittaBaristaCard extends LitElement {
 
   @eventOptions({ capture: true })
   private _captureCareClick(event: Event): void {
+    // On touch the releasing click goes to whatever is now under the finger: the new dialog.
+    if (this._releasePending) {
+      this._releasePending = false;
+      event.stopPropagation();
+      event.preventDefault();
+      return;
+    }
     if (!event.composedPath().some(node => node instanceof Element && node.matches("button.action-alert"))) {
       this._careArm.disarm();
     }
   }
 
+  /** A new press: the one that opened the details ended without a click. */
+  @eventOptions({ capture: true })
+  private _capturePress(): void {
+    this._releasePending = false;
+  }
+
   /** A held Enter key clicks a button over and over, so the second click would brew. */
   @eventOptions({ capture: true })
   private _captureKeyRepeat(event: KeyboardEvent): void {
+    if (event.key === "Escape" && (this._details || this._editDk)) this._dismissDialogs();
     if (!event.repeat || event.key !== "Enter") return;
     const target = event.composedPath()[0] as Partial<Element> | undefined;
     if (target?.closest?.("button")) event.preventDefault();
@@ -857,17 +953,46 @@ export class MelittaBaristaCard extends LitElement {
 
   // -- DK long press / click --
 
-  private _startDkLongPress(cat: string, recipe: DirectKeyRecipe): void {
+  private _startDkLongPress(category: string): void {
+    this._startLongPress({ kind: "directkey", category, profileId: this._getDirectKeyData()?.activeProfile ?? 0 });
+  }
+
+  private _startLongPress(target: DetailsTarget): void {
     const prefix = this._getPrefix();
-    const entryId = this.hass.states[`sensor.${prefix}_connection`]?.attributes.entry_id;
-    const profileId = this._getDirectKeyData()?.activeProfile ?? 0;
+    if (!prefix || this._offline || this._fav.sorting || this._editDk || this._details) return;
+    const machine = { prefix, entryId: this._entity("sensor", "connection")?.attributes.entry_id };
+    this._cancelDkLongPress();
     this._dkLongPressTriggered = false;
     this._dkLongPressTimer = setTimeout(() => {
-      if (prefix !== this._getPrefix() ||
-          entryId !== this.hass.states[`sensor.${prefix}_connection`]?.attributes.entry_id) return;
-      this._dkLongPressTriggered = true;
-      this._openEditDialog(cat, recipe, profileId);
+      if (this._sameMachine(machine) && !this._offline && !this._fav.sorting) {
+        this._openDetails(target);
+      } else {
+        this._cancelDkLongPress();
+        this._releasePending = true;
+      }
     }, LONG_PRESS_MS);
+  }
+
+  /** From here until the view is dismissed, releasing the tile must not select or brew it. */
+  private _openDetails(target: DetailsTarget): void {
+    const prefix = this._getPrefix();
+    if (!prefix) return;
+    // A running timer means the press is still held (from the keyboard there is none).
+    if (this._offline || this._fav.sorting || this._editDk) return;
+    this._releasePending ||= this._dkLongPressTimer !== null;
+    this._cancelDkLongPress();
+    this._dkLongPressTriggered = true;
+    if (!this._detailsModel(target)) {
+      this._dkLongPressTriggered = false;
+      return;
+    }
+    this._details = { ...target, prefix, entryId: this._entity("sensor", "connection")?.attributes.entry_id };
+  }
+
+  private _dismissDialogs(): void {
+    this._dkLongPressTriggered = false;
+    this._details = null;
+    this._closeEditDialog();
   }
 
   private _cancelDkLongPress(): void {
@@ -895,15 +1020,29 @@ export class MelittaBaristaCard extends LitElement {
   ): void {
     const prefix = this._getPrefix();
     if (!prefix) return;
-    this._editDk = { category: cat, recipe, profileId,
+    const drink = directKeyRecipeLabel(cat, recipe, this._dkModel().source === "contract");
+    const profile = this._favProfiles().names[profileId] ?? String(profileId);
+    this._editDk = { category: cat, profileId,
+      label: `${profile} · ${drink}`,
       prefix, entryId: this.hass.states[`sensor.${prefix}_connection`]?.attributes.entry_id };
     this._editState = fromDkRecipe(recipe);
+    this._editSaving = false;
+  }
+
+  /** Same dialog for a machine recipe, whose original cannot be written. */
+  private _openAdaptDialog(label: string, recipe: RecipeComponents): void {
+    const prefix = this._getPrefix();
+    if (!prefix) return;
+    this._editDk = { category: null, label, profileId: 0,
+      prefix, entryId: this._entity("sensor", "connection")?.attributes.entry_id };
+    this._editState = recipe;
     this._editSaving = false;
   }
 
   private _closeEditDialog(): void {
     this._editDk = null;
     this._editState = null;
+    this._editSaving = false;
   }
 
   private _updateFs(comp: "c1" | "c2", patch: Partial<ComponentSpec>): void {
@@ -939,6 +1078,13 @@ export class MelittaBaristaCard extends LitElement {
 
   // -- Render --
 
+  private _machineStatus(): MachineStatus {
+    return computeMachineStatus(
+      (s) => this._state(s),
+      this._bridge ? { tokens: this._tokens, connected: this._bridge.connected } : undefined,
+    );
+  }
+
   /**
    * Inline `--mbc-scale` for the card body, or nothing at the default size.
    *
@@ -963,10 +1109,7 @@ export class MelittaBaristaCard extends LitElement {
     // Token mode when the bridge gate passed (§5.3.3); with tokens null (state
     // sensor unavailable = offline, §3.4) computeMachineStatus falls through
     // to the legacy branch, which renders the offline body exactly as before.
-    const st = computeMachineStatus(
-      (s) => this._state(s),
-      this._bridge ? { tokens: this._tokens, connected: this._bridge.connected } : undefined,
-    );
+    const st = this._machineStatus();
     const cardName = this._config.name || this._detectedName || localize("common.default_name");
     const showHeader = this._config.show_header;
     // Brand badge (UI Contract §3.10): null without a contract or brand_theme
@@ -994,7 +1137,8 @@ export class MelittaBaristaCard extends LitElement {
     }
 
     return html`<ha-card style=${this._scaleStyle()} ?data-offline=${offline}
-      @click=${this._captureCareClick} @keydown=${this._captureKeyRepeat}>
+      @click=${this._captureCareClick} @pointerdown=${this._capturePress} @keydown=${this._captureKeyRepeat}>
+      <div style="display: contents" ?inert=${!!(this._details || this._editDk)}>
       ${showHeader ? renderHeader(cardName, !offline && st.isConnected, brandBadge) : nothing}
       ${this._fav.notice ? html`<div class="fav-notice" role="alert">${this._fav.notice}</div>` : nothing}
 
@@ -1055,7 +1199,9 @@ export class MelittaBaristaCard extends LitElement {
       ${hideControls && section("care").length ? html`<div class="section-title">${localize("maintenance.title")}</div>` : nothing}
       ${renderCareReadings(this.hass, section("care"), prefix, this._contract?.machine?.model_name)}
       ${this._config.show_settings ? this._renderSettings(offline ? section("settings") : [], hideControls) : nothing}
-      ${!offline && this._editDk ? this._renderEditDialog() : nothing}
+      </div>
+      ${!offline ? this._renderDetails() : nothing}
+      ${!offline && this._editDk ? this._renderEditDialog(st.isReady) : nothing}
       ${this._renderFavoriteEditDialog()}
     </ha-card>`;
   }
@@ -1155,7 +1301,7 @@ export class MelittaBaristaCard extends LitElement {
     const tab = this._favoritesTabProps();
     if (fav.favorites.length === 0 || tab?.active === false) return nothing;
     const view = this._favoritesView();
-    return html`${renderFavorites(fav.sectionProps(view, {
+    const props = fav.sectionProps(view, {
       twoCups: this._contract?.capabilities?.favorite_sources ? false : this._twoCups,
       withHeading: !tab,
       onToggleTwoCups: () => { this._twoCups = !this._twoCups; },
@@ -1165,7 +1311,18 @@ export class MelittaBaristaCard extends LitElement {
           dkIcons: this._dkIcons, cupStyle: this._config.cup_style,
           recipeIcon: (name, sz, id) => this._renderRecipeIcon(name, sz, id),
         }),
-    }))}`;
+    });
+    return html`${renderFavorites({
+      ...props,
+      onTileClick: (id) => { if (!this._dkLongPressTriggered) props.onTileClick(id); },
+      onAcceptChange: (id) => { if (!this._dkLongPressTriggered) props.onAcceptChange(id); },
+      onLongPressStart: (id) => {
+        this._dkLongPressTriggered = false;
+        this._startLongPress({ kind: "favorite", id });
+      },
+      onLongPressCancel: () => this._cancelDkLongPress(),
+      onDetails: (id) => this._openDetails({ kind: "favorite", id }),
+    })}`;
   }
 
   /**
@@ -1207,7 +1364,8 @@ export class MelittaBaristaCard extends LitElement {
       twoCups: this._twoCups,
       locked: this._fav.sorting,
       onCardClick: (cat) => this._handleDkClick(cat),
-      onLongPressStart: (cat, recipe) => this._startDkLongPress(cat, recipe),
+      onLongPressStart: (cat) => this._startDkLongPress(cat),
+      onDetails: (cat) => this._openDetails({ kind: "directkey", category: cat, profileId: dk.activeProfile }),
       onLongPressCancel: () => this._cancelDkLongPress(),
       onToggleTwoCups: () => { this._twoCups = !this._twoCups; },
       favoriteFor: (cat) => {
@@ -1230,12 +1388,17 @@ export class MelittaBaristaCard extends LitElement {
       disabledFor: id => !forId(id).button,
       selected: armed ? String(armed.slot) : null,
       hasDk: false, dkActive: false, locked: this._fav.sorting,
+      onLongPressStart: id => this._startLongPress({ kind: "mycoffee", slot: Number(id), label: forId(id).name }),
+      onLongPressCancel: () => this._cancelDkLongPress(),
+      onDetails: id => this._openDetails({ kind: "mycoffee", slot: Number(id), label: forId(id).name }),
       onSelect: id => {
+        if (this._dkLongPressTriggered) return;
         this._clearDrinkSelection();
         this._fav.clearSelection();
         this._armedSlot = forId(id).button ?? null;
       },
       onBrew: () => {
+        if (this._dkLongPressTriggered) return;
         const id = armed?.button;
         if (!id || id !== this._armedSlot || this._offline || !this.hass.states[id] || this.hass.states[id].state === "unavailable") return;
         this._clearDrinkSelection();
@@ -1255,8 +1418,12 @@ export class MelittaBaristaCard extends LitElement {
       selected: this._armedRecipe === this._selectedRecipe() ? this._armedRecipe : null,
       hasDk: hasDk || this._favoritesTabActive(),
       dkActive: this._selectedDk !== null || this._fav.selectedId !== null,
-      onSelect: (name) => this._selectRecipe(name),
+      onLongPressStart: (name) => this._startLongPress({ kind: "recipe", name }),
+      onLongPressCancel: () => this._cancelDkLongPress(),
+      onDetails: (name) => this._openDetails({ kind: "recipe", name }),
+      onSelect: (name) => { if (!this._dkLongPressTriggered) this._selectRecipe(name); },
       onBrew: () => {
+        if (this._dkLongPressTriggered) return;
         if (this._armedRecipe && this._armedRecipe === this._selectedRecipe()) this._brew();
       },
       locked: this._fav.sorting,
@@ -1451,32 +1618,115 @@ export class MelittaBaristaCard extends LitElement {
       ${renderReadings(this.hass, extra)}`;
   }
 
+  // -- Recipe details (long press) --
+
+  /** Name, composition and pencil action of the shown drink; null once it no longer exists. */
+  private _detailsModel(target: DetailsTarget): {
+    label: string; name?: string; recipe: RecipeComponents | null; onEdit: (() => void) | null;
+  } | null {
+    if (target.kind === "mycoffee") return { label: target.label, recipe: null, onEdit: null };
+    if (target.kind === "directkey") {
+      const { category, profileId } = target;
+      if (!this._ownsRecipeEntities(true)) return null;
+      const slot = this._getDirectKeyData()?.profiles[profileId]?.[category];
+      if (!slot) return null;
+      const recipe = hasRecipeFields(slot as unknown as Record<string, unknown>) ? fromDkRecipe(slot) : null;
+      return {
+        label: directKeyRecipeLabel(category, slot, this._dkModel().source === "contract"),
+        recipe,
+        onEdit: recipe ? () => this._openEditDialog(category, slot, profileId) : null,
+      };
+    }
+
+    const recipes = this._recipeEntity()?.attributes.recipes;
+    const catalog = (name: string, label: string, raw?: Record<string, unknown>) => {
+      const recipe = this._ownsRecipeEntities(false) && raw && hasRecipeFields(raw) ? fromRecipeFields(raw) : null;
+      return {
+        label, name, recipe,
+        onEdit: recipe && this._canAdapt(recipe) ? () => this._openAdaptDialog(label, recipe) : null,
+      };
+    };
+    if (target.kind === "recipe") {
+      const { name } = target;
+      if (!recipes?.[name] && !this._recipeEntity()?.attributes.options?.includes(name)) return null;
+      return catalog(name, name, recipes?.[name]);
+    }
+
+    const fav = this._fav.favorites.find(f => f.id === target.id);
+    if (!fav) return null;
+    const label = this._favoritesView().labels[fav.id] ?? "";
+    // The integration brews the current source. Snapshots only detect changes.
+    if (fav.source.kind === "directkey") {
+      const slot = this._detailsModel({
+        kind: "directkey", category: fav.source.category, profileId: fav.source.profile,
+      });
+      return { label, recipe: slot?.recipe ?? null, onEdit: fav.available ? slot?.onEdit ?? null : null };
+    }
+    const raw = liveFor(fav, this._getDirectKeyData(), recipes, this._contract);
+    return catalog(recipeCatalogName(fav, this._contract) ?? label, label, fav.available ? raw : undefined);
+  }
+
+  private _renderDetails() {
+    const target = this._details;
+    if (!target || !this._sameMachine(target)) return nothing;
+    const model = this._detailsModel(target);
+    if (!model) return nothing;
+    const { onEdit } = model;
+    return renderRecipeDetails({
+      label: model.label,
+      recipe: model.recipe,
+      vocab: resolveParameters(this._contract),
+      icon: model.recipe
+        ? renderDrinkIcon(freestylePreviewSpec(model.recipe), 132, "details", this._config.cup_style)
+        : this._renderRecipeIcon(model.name ?? model.label, 132, "details"),
+      onClose: () => this._dismissDialogs(),
+      onEdit: onEdit && (() => {
+        if (this._details !== target || !this._sameMachine(target) || this._offline) return;
+        const edit = this._detailsModel(target)?.onEdit;
+        this._dismissDialogs();
+        edit?.();
+      }),
+    });
+  }
+
   // -- Recipe Edit Dialog --
 
-  private _renderEditDialog() {
+  private _renderEditDialog(ready: boolean) {
     if (!this._editDk || !this._editState) return nothing;
     const s = this._editState;
-    const cat = this._editDk.category;
+    const { category, label } = this._editDk;
+    const once = category === null;
+    const canSubmit = ready && this._canSubmitRecipe();
     const vocab = resolveParameters(this._contract);
+    const hoppers = (spec: ComponentSpec) => once ? freestyleHoppers(vocab, spec.process) : undefined;
+    const preview = freestylePreviewSpec(s);
+    const title = localize("edit_dialog.title", { drink: label });
 
     return html`
       <div class="edit-overlay" @click=${() => this._closeEditDialog()}>
-        <div class="edit-dialog" @click=${(e: Event) => e.stopPropagation()}>
+        <div class="edit-dialog" role="dialog" aria-modal="true" aria-label=${title} tabindex="-1"
+          @click=${(e: Event) => e.stopPropagation()}>
           <div class="edit-header">
-            <span class="edit-title">
-              ${localize("edit_dialog.title", {
-                drink: directKeyCategoryLabel(cat, this._dkModel().source === "contract"),
-              })}
-            </span>
-            <button class="edit-close" @click=${() => this._closeEditDialog()}>
+            <span class="edit-title">${title}</span>
+            <button type="button" class="edit-close" aria-label=${localize("common.cancel")}
+              @click=${() => this._closeEditDialog()}>
               <ha-icon icon="mdi:close"></ha-icon>
             </button>
           </div>
           <div class="edit-body">
+            <figure class="edit-cup">
+              <div aria-hidden="true">
+                ${renderDrinkIcon(preview, 96, "edit-preview", this._config?.cup_style, "", !preview)}
+              </div>
+              <figcaption>${localize("freestyle.portion_value", { value: preview?.total_ml ?? 0 })}</figcaption>
+            </figure>
+            ${once ? html`<p class="edit-hint">${localize("edit_dialog.once_hint")}</p>` : nothing}
             ${renderComponentForm({
               title: localize("freestyle.component", { n: 1 }),
               containerClass: "edit-component",
               spec: s.c1,
+              hideInactive: true,
+              hopperOptions: hoppers(s.c1),
               allowNoneProcess: false,
               longTemperatureLabel: true,
               vocab,
@@ -1486,6 +1736,8 @@ export class MelittaBaristaCard extends LitElement {
               title: localize("freestyle.component", { n: 2 }),
               containerClass: "edit-component",
               spec: s.c2,
+              hideInactive: true,
+              hopperOptions: hoppers(s.c2),
               allowNoneProcess: true,
               longTemperatureLabel: true,
               vocab,
@@ -1496,9 +1748,14 @@ export class MelittaBaristaCard extends LitElement {
             <button class="edit-btn-cancel" @click=${() => this._closeEditDialog()}>
               ${localize("common.cancel")}
             </button>
-            <button class="edit-btn-save" ?disabled=${this._editSaving} @click=${() => this._saveDirectkey()}>
-              ${this._editSaving ? "..." : localize("common.save")}
-            </button>
+            ${once ? html`
+              <button type="button" class="edit-btn-save" ?disabled=${!canSubmit} @click=${() => this._brewDraft()}>
+                ${localize("freestyle.brew_named", { name: label })}
+              </button>` : html`
+              <button type="button" class="edit-btn-save" ?disabled=${!canSubmit}
+                @click=${() => this._saveDirectkey()}>
+                ${this._editSaving ? "..." : localize("common.save")}
+              </button>`}
           </div>
         </div>
       </div>

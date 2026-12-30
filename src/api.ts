@@ -45,11 +45,17 @@ export function setNumber(
   });
 }
 
+/** HA resolves any integration entity to its own config entry. Avoid a guessed sibling button. */
+function recipeTarget(hass: HomeAssistant, prefix: string): string {
+  const connection = `sensor.${prefix}_connection`;
+  return hass.states?.[connection]?.attributes.entry_id ? connection : `button.${prefix}_brew`;
+}
+
 export function brewDirectkey(
   hass: HomeAssistant, prefix: string, category: string, twoCups: boolean,
 ): Promise<unknown> {
   return hass.callService(SERVICE_DOMAIN, "brew_directkey", {
-    entity_id: `button.${prefix}_brew`,
+    entity_id: recipeTarget(hass, prefix),
     category,
     two_cups: twoCups,
   });
@@ -66,7 +72,7 @@ export function brewFreestyle(
     }
   }
   return hass.callService(SERVICE_DOMAIN, "brew_freestyle", {
-    entity_id: `button.${prefix}_brew`,
+    entity_id: recipeTarget(hass, prefix),
     name,
     ...payload,
   });
@@ -77,7 +83,7 @@ export function saveDirectkey(
   category: string, profileId: number, rc: RecipeComponents,
 ): Promise<unknown> {
   return hass.callService(SERVICE_DOMAIN, "save_directkey", {
-    entity_id: `button.${prefix}_brew`,
+    entity_id: recipeTarget(hass, prefix),
     category,
     profile_id: profileId,
     ...toServicePayload(rc),

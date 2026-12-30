@@ -20,6 +20,7 @@ function setupCard() {
   const state = (active: number, entryId = "entry-a") => ({
     states: {
       "sensor.machine_connection": { state: "Connected", attributes: { entry_id: entryId } },
+      "sensor.machine_state": { state: "Ready", attributes: {} },
       "select.machine_profile": {
         state: `Profile ${active}`,
         attributes: {
@@ -44,7 +45,7 @@ it("saves the opened recipe to its original profile after an external profile sw
   card._saveDirectkey();
   await Promise.resolve();
   expect(callService).toHaveBeenCalledExactlyOnceWith("melitta_barista", "save_directkey",
-    expect.objectContaining({ entity_id: "button.machine_brew", profile_id: 1, portion1_ml: 80 }));
+    expect.objectContaining({ entity_id: "sensor.machine_connection", profile_id: 1, portion1_ml: 80 }));
 });
 
 it("cannot save an open recipe to a different machine after reconfiguration", () => {
@@ -70,6 +71,7 @@ it("keeps the pressed recipe profile when it changes during the long press", asy
     card._startDkLongPress("espresso", RECIPE);
     card.hass = state(2);
     vi.advanceTimersByTime(1000);
+    card._detailsModel(card._details).onEdit();
     card._saveDirectkey();
     await Promise.resolve();
     expect(callService).toHaveBeenCalledWith("melitta_barista", "save_directkey",

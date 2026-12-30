@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.21.0] — 2026-12-30
+
+- Press and hold a drink tile (or open its context menu) to see what is in it: each ingredient in order with amount, intensity, aroma, temperature, shots and bean hopper. Works on profile recipes, all machine recipes and favorites, and never starts a drink.
+- The pencil in that view opens the editor. Profile recipes are saved as before; machine recipes are adapted and brewed once, leaving the original unchanged. Holding a profile recipe previously opened the editor directly.
+- Redesign the recipe editor. It follows light and dark themes, shows the cup while you edit, draws the slider tracks and hides settings that do not apply to an ingredient. The Freestyle section uses the same controls.
+- Show the current source behind a favorite. Suppress the release click for MyCoffee even when no composition is available.
+- Check the machine, connection, readiness, milk mode and hopper before sending a draft. Keep a newer draft intact if a previous save finishes late.
+
 ## [2.20.0] — 2026-12-30
 
 - Fix the DirectKey editor ignoring the stored milk preparation and shots. Warm milk opened as milk froth and coffee as one shot (none for the second ingredient), and saving any other change wrote those values to the machine.

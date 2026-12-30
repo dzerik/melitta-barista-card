@@ -208,7 +208,8 @@
     "minutes": "{value} min"
   },
   "edit_dialog": {
-    "title": "Muokkaa: {drink}"
+    "title": "Muokkaa: {drink}",
+    "once_hint": "Vain tätä kuppia varten. Koneen resepti pysyy ennallaan."
   },
   "editor": {
     "device": "Laite",
