@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.21.2-beta.1] — 2026-12-30
+
+- First beta with corner badges for changed and unavailable favorites (#24, thanks @PPP01). Opening the hint clears the drink selection and disables the covered tile. Escape returns focus to the badge.
+- Use the integration's measured minimum for previews and Freestyle sizing. Preserve stored DirectKey amounts when other fields change.
+
 ## [2.21.1] — 2026-12-30
 
 - Show a corner badge for changed or unavailable favorites. Opening it clears selection and disables the covered tile, including keyboard and long-press actions. Escape returns focus to the badge. Thanks to @PPP01 for #24.
