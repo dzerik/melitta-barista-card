@@ -342,6 +342,7 @@ export interface UiContract {
     strength_levels: number;
     has_aroma_balance: boolean;
     hopper_count: number;
+    minimum_dispense_ml?: number;
     has_milk_system: boolean;
     tolerated_brew_manipulations: string[];
   };

@@ -10,6 +10,7 @@ import {
 } from "../const";
 import {
   resolveParameters,
+  activePortionMin,
   parameterEnabledFor,
   parameterRendered,
   type FreestyleVocab,
@@ -94,6 +95,7 @@ export function renderComponentForm(opts: ComponentFormOptions): TemplateResult 
   const vocab = opts.vocab ?? resolveParameters(null);
   const isNone = spec.process === "none";
   const limits = allowNoneProcess ? vocab.limits.c2 : vocab.limits.c1;
+  const min = isNone ? limits.min : activePortionMin(vocab, allowNoneProcess ? "c2" : "c1");
   const processes = allowNoneProcess ? vocab.processesWithNone : vocab.processes;
   // applies_to filtering per component process (§6.1.1); legacy vocabs fall
   // back to the historical coffee-only rule inside parameterEnabledFor.
@@ -118,7 +120,7 @@ export function renderComponentForm(opts: ComponentFormOptions): TemplateResult 
             spec.milk_mode === null ? "" : displayedMilkMode(spec), (v) => onChange({ milk_mode: v as MilkMode }), false, "milk_mode")
         : nothing}
       ${shown("portion_ml")
-        ? renderPortion(localize("freestyle.portion"), spec.portion_ml, limits.min, limits.max, limits.step,
+        ? renderPortion(localize("freestyle.portion"), spec.portion_ml, min, limits.max, limits.step,
             (v) => onChange({ portion_ml: v }), inactive("portion_ml"), unit)
         : nothing}
       ${opts.hopperOptions?.length

@@ -108,6 +108,12 @@ describe("recipe details view", () => {
     label: "Dead Eye", recipe: fromRecipeFields(raw), vocab: resolveParameters(null),
     icon: "", onClose: vi.fn(), onEdit: vi.fn(), ...over,
   }));
+  it("distinguishes stored amounts and expected drink volume when they differ", () => {
+    const vocab = { ...resolveParameters(null), minimumDispenseMl: 25 };
+    const html = view({ ...SLOT, c1_portion_ml: 10, c2_portion_ml: 15 }, { vocab });
+    for (const label of ["10 ml", "15 ml", "Drink volume · 50 ml"]) expect(html).toContain(label);
+  });
+
   it("lists both coffees in order with amount, strength, aroma, temperature, shots and hopper", () => {
     const base = resolveParameters(null);
     const vocab = { ...base, blends: ["hopper_1", "hopper_2"], rendered: { ...base.rendered, blend: true } };
@@ -327,6 +333,16 @@ describe("recipe action safeguards", () => {
       card.hass.states["select.machine_recipe"].attributes.recipes["Dead Eye"] = { ...DEAD_EYE, ...change };
       expect(card._detailsModel({ kind: "recipe", name: "Dead Eye" }).onEdit).toBeNull();
     }
+  });
+
+  it("previews the measured pour while preserving both stored amounts on a temperature edit", () => {
+    const { card, callService } = setup();
+    card._contract = { ...DUAL, capabilities: { ...DUAL.capabilities, minimum_dispense_ml: 25 } };
+    card._openEditDialog("cafe_creme", { ...SLOT, c1_portion_ml: 10, c2_portion_ml: 15 }, 1);
+    expect(text(card._renderEditDialog(true))).toContain("50 ml");
+    card._updateEdit("c1", { temperature: "high" });
+    card._saveDirectkey();
+    expect(callService.mock.calls[0][2]).toMatchObject({ portion1_ml: 10, portion2_ml: 15, temperature1: "high" });
   });
 
   it("routes Save through the bound connection even if the brew button belongs elsewhere", () => {

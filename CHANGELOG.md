@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.21.1] — 2026-12-30
+
+- Show a corner badge for changed or unavailable favorites. Opening it clears selection and disables the covered tile, including keyboard and long-press actions. Escape returns focus to the badge. Thanks to @PPP01 for #24.
+- Respect the machine's reported dispense minimum in the cup preview and Freestyle sizing. Preserve smaller DirectKey amounts when editing other fields.
+
 ## [2.21.0] — 2026-12-30
 
 - Press and hold a drink tile (or open its context menu) to see what is in it: each ingredient in order with amount, intensity, aroma, temperature, shots and bean hopper. Works on profile recipes, all machine recipes and favorites, and never starts a drink.

@@ -50,6 +50,8 @@ export class FavoritesController {
   tabTouched = false;
   initialSwitchDone = false;
   selectedId: string | null = null;
+  /** The tile whose hint (changed, no longer available) is open. */
+  openHintId: string | null = null;
   sorting = false;
   /** Drag in progress (sort mode): the dragged favorite and the tile under the pointer. */
   dragId: string | null = null;
@@ -175,6 +177,14 @@ export class FavoritesController {
     view: FavoritesView,
     ui: Pick<FavoritesSectionProps, "twoCups" | "withHeading" | "onToggleTwoCups" | "renderIcon">,
   ): FavoritesSectionProps {
+    // A live update can remove the badge while its hint is open.
+    const id = this.openHintId;
+    if (id !== null) {
+      const current = this.favorites.find(f => f.id === id);
+      if (!current || (!isUnavailable(current) && (!view.changed[id] || view.missingSnapshot[id]))) {
+        this.openHintId = null;
+      }
+    }
     return {
       favorites: this.favorites, ...view, ...ui,
       selectedId: this.selectedId,
@@ -182,6 +192,8 @@ export class FavoritesController {
       dragId: this.dragId,
       dropIndex: this.dropIndex,
       onTileClick: (id) => this.tap(id, ui.twoCups),
+      openHintId: this.openHintId,
+      onToggleHint: (id) => this.toggleHint(id),
       onAcceptChange: (id) => this.accept(id),
       onRemove: (id) => this.remove(id),
       onToggleSorting: () => this.toggleSorting(),
@@ -215,19 +227,35 @@ export class FavoritesController {
 
   /** First tap selects the favorite, the second brews it. */
   tap(id: string, twoCups: boolean): void {
-    if (this.sorting) return; // sort mode never brews
-    if (isUnavailable(this.favorites.find((f) => f.id === id))) return;
+    if (this.sorting || this.openHintId === id) return;
+    const favorite = this.favorites.find((f) => f.id === id);
+    if (!favorite || isUnavailable(favorite)) return;
     if (this.selectedId !== id) { this.select(id); return; }
     if (this._guard.busy) return;
     this._call((hass, entryId) =>
       this._guard.run(() => api.brewFavorite(hass, entryId, id, twoCups)));
   }
 
+  toggleHint(id: string): void {
+    if (this.sorting || !this.favorites.some(f => f.id === id)) return;
+    this.selectedId = null;
+    this.openHintId = this.openHintId === id ? null : id;
+    this._requestUpdate();
+  }
+
+  private _closeHint(): void {
+    if (this.openHintId === null) return;
+    this.openHintId = null;
+    this._requestUpdate();
+  }
+
   accept(id: string): void {
+    this._closeHint();
     this._call((hass, entryId) => api.refreshFavoriteSnapshot(hass, entryId, id));
   }
 
   remove(id: string): void {
+    this._closeHint();
     this._call((hass, entryId) => api.removeFavorite(hass, entryId, id));
   }
 
@@ -263,11 +291,13 @@ export class FavoritesController {
 
   select(id: string): void {
     this.selectedId = id;
+    this.openHintId = null;
     this._onSelect();
     this._requestUpdate();
   }
 
   clearSelection(): void {
+    this._closeHint();
     if (this.selectedId === null) return;
     this.selectedId = null;
     this._requestUpdate();
@@ -314,6 +344,7 @@ export class FavoritesController {
   }
 
   private _endSorting(): void {
+    this.openHintId = null;
     this.sorting = false;
     this.editDraft = null;
     this._clearDrag();
@@ -385,6 +416,12 @@ export class FavoritesController {
     // The dragged order is outdated: dropping it would undo the other change.
     const dragLost = this.dragId !== null && p.revision !== this._dragRevision;
     if (dragLost) this._clearDrag();
+    // Never turn an open "accept change" button into "remove" under a user's finger.
+    if (this.openHintId !== null) {
+      const current = this.favorites.find(f => f.id === this.openHintId);
+      const next = p.favorites.find(f => f.id === this.openHintId);
+      if (!current || !next || isUnavailable(current) !== isUnavailable(next)) this.openHintId = null;
+    }
     this.payload = p;
     // Only the very first list may move the user; later ones (e.g. from
     // another device) never do, even if the first one was empty.

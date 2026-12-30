@@ -8,6 +8,7 @@ import {
   type ResolvedParameters,
 } from "../contract-wiring";
 import { displayNameFor, INTENSITY_DOTS } from "../format";
+import { dispensedRecipe } from "../freestyle-cup";
 import { localize } from "../localize/localize";
 import { displayedMilkMode, type ComponentSpec, type RecipeComponents } from "../recipe";
 
@@ -57,6 +58,11 @@ function renderIngredient(spec: ComponentSpec, vocab: ResolvedParameters): Templ
 
 export function renderRecipeDetails(p: RecipeDetailsProps): TemplateResult {
   const parts = p.recipe ? [p.recipe.c1, p.recipe.c2].filter(c => c.process !== "none") : [];
+  const stored = parts.reduce((sum, c) => sum + c.portion_ml, 0);
+  const pour = p.recipe && dispensedRecipe(p.recipe, p.vocab);
+  const total = pour ? [pour.c1, pour.c2].reduce(
+    (sum, c) => sum + (c.process === "none" ? 0 : c.portion_ml), 0,
+  ) : 0;
   const editLabel = localize("favorites.edit_tile", { drink: p.label });
   return html`
     <div class="edit-overlay" @click=${() => p.onClose()}>
@@ -78,7 +84,7 @@ export function renderRecipeDetails(p: RecipeDetailsProps): TemplateResult {
           <figure class="edit-cup">
             <div aria-hidden="true">${p.icon}</div>
             ${parts.length ? html`<figcaption>
-              ${volume(parts.reduce((sum, c) => sum + c.portion_ml, 0))}
+              ${total === stored ? volume(stored) : localize("freestyle.actual_volume", { value: volume(total) })}
             </figcaption>` : nothing}
           </figure>
           ${parts.length

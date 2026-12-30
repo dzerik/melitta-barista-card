@@ -9,6 +9,10 @@ import { computeIconGeometry, type IconSpec } from "../icons";
 import { isUnavailable, type Favorite } from "../favorites";
 import { localize } from "../localize/localize";
 
+const ICON_CHANGED = "M12 4V1L8 5l4 4V6a6 6 0 0 1 5.25 8.9l1.46 1.46A8 8 0 0 0 12 4zm0 14a6 6 0 0 1-5.25-8.9L5.29 7.64A8 8 0 0 0 12 20v3l4-4-4-4v3z";
+const ICON_ALERT = "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z";
+const ICON_CLOSE = "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
+
 export interface FavoritesTabProps {
   active: boolean;
   label: string;
@@ -40,6 +44,9 @@ export interface FavoritesSectionProps {
   onLongPressCancel?: () => void;
   onDetails?: (id: string) => void;
   onAcceptChange: (id: string) => void;
+  /** The tile whose hint text is open; the others show only their badge. */
+  openHintId: string | null;
+  onToggleHint: (id: string) => void;
   /** Hint of an unavailable favorite: its recipe tile and star are gone. */
   onRemove: (id: string) => void;
   onToggleSorting: () => void;
@@ -160,26 +167,31 @@ export function renderFavorites(props: FavoritesSectionProps): TemplateResult | 
         const label = props.labels[id] ?? id;
         const caption = props.captions?.[id] ?? null;
         const drag = props.sorting ? dragHandlers(props, id, index) : null;
+        const showHint = unavailable || (!needsSnapshot && isChanged);
+        const hint = localize(unavailable ? "favorites.unavailable_hint" : "favorites.changed_hint");
+        const hintOpen = showHint && !props.sorting && props.openHintId === id;
         const tile = html`
           <button type="button" class="dk-card fav-card"
+            ?disabled=${hintOpen}
+            aria-hidden=${hintOpen ? "true" : nothing}
             ?data-selected=${isSelected}
             ?data-changed=${isChanged}
             ?data-unavailable=${unavailable}
             aria-disabled=${unavailable && !props.sorting ? "true" : nothing}
             ?data-dragging=${props.dragId === id}
             ?data-drop-target=${props.dragId !== null && props.dragId !== id && props.dropIndex === index}
-            @pointerdown=${drag ? drag.down : () => { if (!unavailable) props.onLongPressStart?.(id); }}
+            @pointerdown=${drag ? drag.down : () => { if (!hintOpen && !unavailable) props.onLongPressStart?.(id); }}
             @pointermove=${drag ? drag.move : nothing}
             @pointerup=${drag ? drag.up : () => props.onLongPressCancel?.()}
             @pointerleave=${drag ? nothing : () => props.onLongPressCancel?.()}
             @contextmenu=${(e: Event) => {
-              if (props.sorting || unavailable || !props.onDetails) return;
+              if (props.sorting || hintOpen || unavailable || !props.onDetails) return;
               e.preventDefault();
               props.onDetails(id);
             }}
             @pointercancel=${drag ? drag.cancel : () => props.onLongPressCancel?.()}
             @click=${() => {
-              if (props.sorting || unavailable) return;
+              if (props.sorting || hintOpen || unavailable) return;
               if (needsSnapshot) props.onAcceptChange(id);
               else props.onTileClick(id);
             }}>
@@ -200,23 +212,35 @@ export function renderFavorites(props: FavoritesSectionProps): TemplateResult | 
         const pencil = props.sorting
           ? renderFavoriteEditButton({ label: props.editLabel(label), onEdit: () => props.onEdit(id) })
           : nothing;
-        const showHint = unavailable || (!needsSnapshot && isChanged);
         if (!showHint && !props.sorting) return tile;
-        // The changed hint and the pencil are their own buttons beside the
-        // tile (no button in a button): the hint applies the change (or
-        // removes a favorite whose source is gone), the pencil opens the
-        // dialog, the tile itself still brews or drags.
+        // Badge, hint and pencil are their own buttons beside the tile (no
+        // button in a button). The badge opens the hint, which covers the
+        // tile, so its text never meets the label. The hint applies the
+        // change (or removes a favorite whose source is gone), the pencil
+        // opens the dialog, the tile itself still brews or drags.
         return html`
-          <div class="fav-tile-wrap ${showHint ? "fav-changed-wrap" : ""}">
+          <div class="fav-tile-wrap" ?data-hint-open=${hintOpen}
+            @keydown=${(event: KeyboardEvent) => {
+              if (!hintOpen || event.key !== "Escape") return;
+              event.preventDefault();
+              event.stopPropagation();
+              (event.currentTarget as HTMLElement).querySelector<HTMLButtonElement>(".fav-badge")?.focus();
+              props.onToggleHint(id);
+            }}>
             ${tile}
             ${pencil}
-            ${showHint ? html`<button type="button" class="fav-hint fav-hint-btn"
-              @click=${() => {
-                if (props.sorting) return;
-                if (unavailable) props.onRemove(id);
-                else props.onAcceptChange(id);
-              }}>
-              ${unavailable ? localize("favorites.unavailable_hint") : localize("favorites.changed_hint")}
+            ${showHint ? html`<button type="button" class="fav-badge"
+              aria-label=${`${label}: ${hint}`} title=${hint}
+              aria-expanded=${hintOpen ? "true" : "false"}
+              ?disabled=${props.sorting}
+              @click=${() => { if (!props.sorting) props.onToggleHint(id); }}>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path fill="currentColor" d=${hintOpen ? ICON_CLOSE : unavailable ? ICON_ALERT : ICON_CHANGED}/>
+              </svg>
+            </button>` : nothing}
+            ${hintOpen ? html`<button type="button" class="fav-hint fav-hint-btn"
+              @click=${() => { if (unavailable) props.onRemove(id); else props.onAcceptChange(id); }}>
+              ${hint}
             </button>` : nothing}
           </div>
         `;

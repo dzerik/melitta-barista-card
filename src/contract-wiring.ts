@@ -43,6 +43,7 @@ export interface FreestyleVocab {
   temperatures: readonly string[];
   shots: readonly string[];
   limits: { c1: PortionLimit; c2: PortionLimit };
+  minimumDispenseMl?: number;
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -180,6 +181,10 @@ export function resolveParameters(contract: UiContract | null | undefined): Reso
     },
     portionUnit: null,
   };
+  const floor = contract?.capabilities?.minimum_dispense_ml;
+  if (typeof floor === "number" && Number.isSafeInteger(floor) && floor > 0) {
+    out.minimumDispenseMl = floor;
+  }
   const params = contract ? readContractParameters(contract) : null;
   if (!params) return out; // tiers 2/3 (0.91 server, or no contract at all)
 
@@ -227,10 +232,20 @@ export function resolveParameters(contract: UiContract | null | undefined): Reso
         };
       }
       out.portionUnit = typeof p.unit === "string" ? p.unit : null;
+      if ((out.portionUnit ?? "ml").toLowerCase() !== "ml") delete out.minimumDispenseMl;
       out.appliesTo.portion_ml = optionalStringArray(p.applies_to);
     }
   }
   return out;
+}
+
+/** First selectable amount of an active ingredient, on its own step grid. */
+export function activePortionMin(vocab: FreestyleVocab, key: "c1" | "c2"): number {
+  const { min, max, step } = vocab.limits[key];
+  const floor = vocab.minimumDispenseMl;
+  if (!floor || floor <= min || floor > max || step <= 0) return min;
+  const first = min + Math.ceil((floor - min) / step) * step;
+  return first <= max ? first : min;
 }
 
 /**

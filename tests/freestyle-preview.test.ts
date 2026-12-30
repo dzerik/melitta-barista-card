@@ -66,6 +66,41 @@ describe("Freestyle cup size", () => {
     return c;
   }
 
+  it("applies the contract dispense minimum to both active ingredients and scaling", () => {
+    const c = milkCoffee();
+    c._contract = {
+      capabilities: { supports_freestyle: true, minimum_dispense_ml: 25 },
+      limits: { portion_ml: { c1: { min: 25, max: 250, step: 5 }, c2: { min: 0, max: 250, step: 5 } } },
+    };
+    c._updateFs("c1", { portion_ml: 15 });
+    c._updateFs("c2", { portion_ml: 10 });
+    expect(volume(markup(c._renderFreestyle()))).toContain("50 ml");
+    c._updateFs("c2", { process: "none" });
+    expect(volume(markup(c._renderFreestyle()))).toContain("25 ml");
+    c._updateFs("c2", { process: "milk" });
+    c._updateFs("c1", { portion_ml: 80 });
+    changeCup(c, 40);
+    c._brewFreestyle();
+    expect(c.hass.callService).toHaveBeenCalledWith("melitta_barista", "brew_freestyle", expect.objectContaining({
+      portion1_ml: 80, portion2_ml: 25,
+    }));
+  });
+
+  it("does not turn a zero-volume component into a drink until explicitly enabled", () => {
+    const c = milkCoffee();
+    c._contract = { capabilities: { supports_freestyle: true, minimum_dispense_ml: 25 } };
+    c._updateFs("c2", { portion_ml: 0 });
+    expect(volume(markup(c._renderFreestyle()))).toContain("40 ml");
+    c._brewFreestyle();
+    expect(c.hass.callService).not.toHaveBeenCalled();
+    c._updateFs("c2", { process: "none" });
+    c._updateFs("c2", { process: "milk" });
+    expect(volume(markup(c._renderFreestyle()))).toContain("65 ml");
+    c._brewFreestyle();
+    expect(c.hass.callService).toHaveBeenCalledWith("melitta_barista", "brew_freestyle",
+      expect.objectContaining({ portion1_ml: 40, portion2_ml: 25 }));
+  });
+
   it("uses the displayed portions and dispense order in the existing brew service", () => {
     const c = milkCoffee();
     changeCup(c, 180);

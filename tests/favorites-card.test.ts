@@ -320,15 +320,46 @@ describe("favorite tiles", () => {
     const changed = { ...SNAP, c1: { ...SNAP.c1, portion_ml: 120 } };
     await t.deliver(payload([dkFav("f1", 1, changed)]));
     expect(markup(t.card._renderFavorites())).toContain("Changed at the machine");
-    // Clicks: tile, hint, 2x, sort.
+    // Clicks: tile, badge, 2x, sort; the opened hint follows its badge.
     handlers(t.card._renderFavorites(), "click")[1]();
     await flush();
+    expect(favCalls(t.callWS)).toEqual([]);
+    handlers(t.card._renderFavorites(), "click")[2]();
+    await flush();
+    expect(markup(t.card._renderFavorites())).not.toContain("fav-hint-btn");
     expect(favCalls(t.callWS)).toEqual([
       { type: "melitta_barista/favorites/refresh_snapshot", entry_id: "e1", favorite_id: "f1" }]);
     handlers(t.card._renderFavorites(), "click")[0]();
     handlers(t.card._renderFavorites(), "click")[0]();
     await flush();
     expect(t.callWS).toHaveBeenCalledWith(expect.objectContaining({ type: "melitta_barista/favorites/brew", favorite_id: "f1" }));
+  });
+
+  it("drops the open hint and selection when the source becomes current again", async () => {
+    const t = setup();
+    const changed = { ...SNAP, c1: { ...SNAP.c1, portion_ml: 120 } };
+    await t.deliver(payload([dkFav("f1", 1, changed)]));
+    const clicks = handlers(t.card._renderFavorites(), "click");
+    clicks[0]();
+    clicks[1]();
+    clicks[0]();
+    await flush();
+    expect(favCalls(t.callWS)).toEqual([]);
+    await t.deliver(payload([dkFav("f1", 1)]));
+    expect(markup(t.card._renderFavorites())).not.toContain("fav-hint-btn");
+    handlers(t.card._renderFavorites(), "click")[0]();
+    expect(t.card._fav.selectedId).toBe("f1");
+  });
+
+  it("closes a snapshot prompt if an update would turn it into removal", async () => {
+    const t = setup();
+    const changed = dkFav("f1", 1, { ...SNAP, c1: { ...SNAP.c1, portion_ml: 120 } });
+    await t.deliver(payload([changed]));
+    handlers(t.card._renderFavorites(), "click")[1]();
+    expect(markup(t.card._renderFavorites())).toContain("fav-hint-btn");
+    await t.deliver(payload([{ ...changed, available: false }]));
+    expect(markup(t.card._renderFavorites())).not.toContain("fav-hint-btn");
+    expect(favCalls(t.callWS)).toEqual([]);
   });
 
   it("shows a failed brew as a notice", async () => {

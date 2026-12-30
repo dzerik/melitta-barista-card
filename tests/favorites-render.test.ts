@@ -104,7 +104,7 @@ describe("renderFavorites", () => {
     favorites: [fav("a"), fav("b")], labels: { a: "Alpha", b: "Beta" }, changed: {}, missingSnapshot: {},
     selectedId: null, twoCups: false, sorting: false, withHeading: false,
     onTileClick: vi.fn(), onToggleTwoCups: vi.fn(), onAcceptChange: vi.fn(), onRemove: vi.fn(),
-    onToggleSorting: vi.fn(), onReorder: vi.fn(),
+    onToggleSorting: vi.fn(), onReorder: vi.fn(), openHintId: null, onToggleHint: vi.fn(),
     renderIcon: () => nothing as unknown as TemplateResult, ...over,
   });
 
@@ -136,17 +136,63 @@ describe("renderFavorites", () => {
     expect(q.onTileClick).toHaveBeenCalledWith("a");
   });
 
-  it("a changed favorite stays brewable; only its separate hint applies the change", () => {
+  it("a closed hint is only a badge that names the drink and opens the text", () => {
     const p = props({ changed: { b: true } });
-    // Clicks in order: tile a, tile b, hint b, 2x, sort.
-    const clicks = handlers(renderFavorites(p), "click");
+    const tpl = renderFavorites(p);
+    const html = markup(tpl);
+    expect(html).toContain("fav-badge");
+    expect(html).not.toContain("fav-hint-btn");
+    expect(html).toContain("Beta: Changed at the machine");
+    // Clicks in order: tile a, tile b, badge b, 2x, sort.
+    const clicks = handlers(tpl, "click");
     expect(clicks).toHaveLength(5);
-    clicks[1]();
-    expect(p.onTileClick).toHaveBeenCalledWith("b");
-    expect(p.onAcceptChange).not.toHaveBeenCalled();
     clicks[2]();
+    expect(p.onToggleHint).toHaveBeenCalledWith("b");
+    expect(p.onAcceptChange).not.toHaveBeenCalled();
+    expect(p.onTileClick).not.toHaveBeenCalled();
+  });
+
+  it("only the tapped tile shows its text", () => {
+    const html = markup(renderFavorites(props({ changed: { a: true, b: true }, openHintId: "b" })));
+    expect(html.match(/fav-badge/g)).toHaveLength(2);
+    expect(html.match(/fav-hint-btn/g)).toHaveLength(1);
+  });
+
+  it("a stale open hint on an unchanged favorite shows nothing", () => {
+    const html = markup(renderFavorites(props({ openHintId: "b" })));
+    expect(html).not.toContain("fav-badge");
+    expect(html).not.toContain("fav-hint-btn");
+  });
+
+  it("a covered tile ignores click, hold and context menu while its hint works", () => {
+    const p = props({ changed: { b: true }, openHintId: "b", onLongPressStart: vi.fn(), onDetails: vi.fn() });
+    // Clicks in order: tile a, tile b, badge b, hint b, 2x, sort.
+    const clicks = handlers(renderFavorites(p), "click");
+    expect(clicks).toHaveLength(6);
+    clicks[1]();
+    handlers(renderFavorites(p), "pointerdown")[1]();
+    handlers(renderFavorites(p), "contextmenu")[1]({ preventDefault: vi.fn() });
+    expect(p.onTileClick).not.toHaveBeenCalled();
+    expect(p.onLongPressStart).not.toHaveBeenCalled();
+    expect(p.onDetails).not.toHaveBeenCalled();
+    expect(p.onAcceptChange).not.toHaveBeenCalled();
+    clicks[3]();
     expect(p.onAcceptChange).toHaveBeenCalledWith("b");
-    expect(p.onTileClick).toHaveBeenCalledOnce();
+    expect(p.onTileClick).not.toHaveBeenCalled();
+  });
+
+  it("returns keyboard focus to the badge on Escape", () => {
+    const p = props({ changed: { b: true }, openHintId: "b" });
+    const badge = { focus: vi.fn() };
+    const close = handlers(renderFavorites(p), "keydown")[0];
+    const event = { preventDefault: vi.fn(), stopPropagation: vi.fn(),
+      currentTarget: { querySelector: vi.fn(() => badge) } };
+    close({ ...event, key: "Enter" });
+    expect(p.onToggleHint).not.toHaveBeenCalled();
+    close({ ...event, key: "Escape" });
+    expect(badge.focus).toHaveBeenCalledOnce();
+    expect(p.onToggleHint).toHaveBeenCalledWith("b");
+    expect(p.onTileClick).not.toHaveBeenCalled();
   });
 
   it("a selected changed favorite offers to brew", () => {
@@ -155,7 +201,7 @@ describe("renderFavorites", () => {
   });
 
   it("the hint is its own button beside the tile, never inside it", () => {
-    const html = markup(renderFavorites(props({ changed: { b: true } })));
+    const html = markup(renderFavorites(props({ changed: { b: true }, openHintId: "b" })));
     expect(html).toContain("fav-hint-btn");
     let depth = 0;
     for (const m of html.matchAll(/<button\b|<\/button>/g)) {
@@ -173,25 +219,28 @@ describe("renderFavorites", () => {
 
   it("an unavailable favorite does not brew; its hint removes it, before any other hint", () => {
     const gone = { ...fav("a"), available: false };
-    const p = props({ favorites: [gone], changed: { a: true }, missingSnapshot: { a: true } });
+    const p = props({ favorites: [gone], changed: { a: true }, missingSnapshot: { a: true }, openHintId: "a" });
     const tpl = renderFavorites(p);
     const html = markup(tpl);
     expect(html).toContain("No longer available");
     expect(html).not.toContain("Changed at the machine");
     expect(html).not.toContain("Save current state");
-    // Clicks in order: tile, hint, 2x, sort.
+    // Clicks in order: tile, badge, hint, 2x, sort.
     const clicks = handlers(tpl, "click");
     clicks[0]();
     expect(p.onTileClick).not.toHaveBeenCalled();
     expect(p.onAcceptChange).not.toHaveBeenCalled();
-    clicks[1]();
+    clicks[2]();
     expect(p.onRemove).toHaveBeenCalledWith("a");
   });
 
-  it("the remove hint is inert in edit mode", () => {
-    const p = props({ favorites: [{ ...fav("a"), available: false }], sorting: true, editLabel: (d) => d });
-    handlers(renderFavorites(p), "click").at(-3)!();
-    expect(p.onRemove).not.toHaveBeenCalled();
+  it("edit mode shows the badge but never the text", () => {
+    const p = props({
+      favorites: [{ ...fav("a"), available: false }], sorting: true, editLabel: (d) => d, openHintId: "a",
+    });
+    const html = markup(renderFavorites(p));
+    expect(html).toContain("fav-badge");
+    expect(html).not.toContain("fav-hint-btn");
   });
 
   it("favorites without the flag stay available", () => {

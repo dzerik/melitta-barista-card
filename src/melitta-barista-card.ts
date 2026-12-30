@@ -83,7 +83,7 @@ import { buildBrandBadge } from "./brand-badge";
 import { renderDrinkIcon } from "./drink-icon";
 import { normalizeCupStyle } from "./glass-model";
 import { brewEventIcon, freestylePreviewSpec } from "./freestyle-preview";
-import { freestyleCup } from "./freestyle-cup";
+import { dispensedRecipe, editIngredient, freestyleCup, missingPortion } from "./freestyle-cup";
 import * as api from "./api";
 import {
   parseDirectKeyData,
@@ -746,6 +746,7 @@ export class MelittaBaristaCard extends LitElement {
     if (!prefix) return;
     const params = resolveParameters(this._contract);
     const recipe = this._freestyleCup(params)?.recipe ?? this._fsRecipe;
+    if (missingPortion(recipe, params)) return;
     this._clearDrinkSelection();
     this._startDrink(() => api.brewFreestyle(this.hass, prefix, this._fsName, recipe, params));
   }
@@ -824,11 +825,12 @@ export class MelittaBaristaCard extends LitElement {
     const recipe = this._editState;
     const prefix = this._getPrefix();
     if (!edit || edit.category !== null || !recipe || !prefix || !this._canSubmitRecipe()) return;
+    const params = resolveParameters(this._contract);
     this._closeEditDialog();
     this._clearDrinkSelection();
     this._fav.clearSelection();
     this._startDrink(() => api.brewFreestyle(
-      this.hass, prefix, edit.label, recipe, resolveParameters(this._contract)));
+      this.hass, prefix, edit.label, dispensedRecipe(recipe, params), params));
   }
 
   /**
@@ -1052,7 +1054,7 @@ export class MelittaBaristaCard extends LitElement {
       base = this._freestyleCup()?.recipe ?? base;
       this._fsCupMl = null;
     }
-    this._fsRecipe = { ...base, [comp]: { ...base[comp], ...patch } };
+    this._fsRecipe = editIngredient(base, comp, patch, resolveParameters(this._contract));
   }
 
   /** Seed optional native overrides even while their process-gated selects are unavailable. */
@@ -1073,7 +1075,7 @@ export class MelittaBaristaCard extends LitElement {
 
   private _updateEdit(comp: "c1" | "c2", patch: Partial<ComponentSpec>): void {
     if (!this._editState) return;
-    this._editState = { ...this._editState, [comp]: { ...this._editState[comp], ...patch } };
+    this._editState = editIngredient(this._editState, comp, patch, resolveParameters(this._contract));
   }
 
   // -- Render --
@@ -1505,7 +1507,7 @@ export class MelittaBaristaCard extends LitElement {
         </div>
 
         <div class="freestyle-brew-row">
-          <button class="brew-btn" ?disabled=${this._fav.sorting}
+          <button class="brew-btn" ?disabled=${this._fav.sorting || missingPortion(recipe, vocab)}
             @click=${() => this._brewFreestyle()}>
             <ha-icon icon="mdi:coffee-maker-outline"></ha-icon>
             ${localize("freestyle.brew_named", { name: this._fsName })}
@@ -1672,12 +1674,13 @@ export class MelittaBaristaCard extends LitElement {
     const model = this._detailsModel(target);
     if (!model) return nothing;
     const { onEdit } = model;
+    const vocab = resolveParameters(this._contract);
     return renderRecipeDetails({
       label: model.label,
       recipe: model.recipe,
-      vocab: resolveParameters(this._contract),
+      vocab,
       icon: model.recipe
-        ? renderDrinkIcon(freestylePreviewSpec(model.recipe), 132, "details", this._config.cup_style)
+        ? renderDrinkIcon(freestylePreviewSpec(dispensedRecipe(model.recipe, vocab)), 132, "details", this._config.cup_style)
         : this._renderRecipeIcon(model.name ?? model.label, 132, "details"),
       onClose: () => this._dismissDialogs(),
       onEdit: onEdit && (() => {
@@ -1693,11 +1696,11 @@ export class MelittaBaristaCard extends LitElement {
 
   private _renderEditDialog(ready: boolean) {
     if (!this._editDk || !this._editState) return nothing;
-    const s = this._editState;
     const { category, label } = this._editDk;
     const once = category === null;
     const canSubmit = ready && this._canSubmitRecipe();
     const vocab = resolveParameters(this._contract);
+    const s = dispensedRecipe(this._editState, vocab);
     const hoppers = (spec: ComponentSpec) => once ? freestyleHoppers(vocab, spec.process) : undefined;
     const preview = freestylePreviewSpec(s);
     const title = localize("edit_dialog.title", { drink: label });
