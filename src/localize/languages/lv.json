@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Rediģēt: {drink}",
-    "once_hint": "Tikai šai tasei. Recepte aparātā paliek nemainīga."
+    "once_hint": "Tikai šai tasei. Recepte aparātā paliek nemainīga.",
+    "save_machine": "Saglabāt aparātā",
+    "save_hint": "Pagatavošana attiecas tikai uz šo tasi. Saglabāšana maina recepti aparātā visiem.",
+    "confirm_save": "Vai mainīt {drink} aparātā? Tas attiecas arī uz pagatavošanu tieši aparātā.",
+    "reset": "Rūpnīcas iestatījumi",
+    "confirm_reset": "Vai atjaunot {drink} rūpnīcas iestatījumus? Šīs receptes izmaiņas tiks zaudētas.",
+    "machine_failed": "Aparāts nepieņēma izmaiņas. Pārbaudiet, vai tas ir gatavs, un mēģiniet vēlreiz."
   },
   "editor": {
     "device": "Ierīce",

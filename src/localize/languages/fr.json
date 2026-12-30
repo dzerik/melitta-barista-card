@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Modifier : {drink}",
-    "once_hint": "Pour cette tasse uniquement. La recette de la machine reste inchangée."
+    "once_hint": "Pour cette tasse uniquement. La recette de la machine reste inchangée.",
+    "save_machine": "Enregistrer sur la machine",
+    "save_hint": "La préparation ne concerne que cette tasse. L’enregistrement modifie la recette de la machine pour tous.",
+    "confirm_save": "Modifier {drink} sur la machine ? Cela vaut aussi pour les préparations lancées depuis la machine.",
+    "reset": "Réglages d’usine",
+    "confirm_reset": "Rétablir les réglages d’usine de {drink} ? Les modifications de cette recette seront perdues.",
+    "machine_failed": "La machine n’a pas accepté la modification. Vérifiez qu’elle est prête et réessayez."
   },
   "editor": {
     "device": "Appareil",

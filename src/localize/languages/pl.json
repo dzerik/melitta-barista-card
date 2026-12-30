@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Edytuj: {drink}",
-    "once_hint": "Tylko dla tej filiżanki. Przepis w ekspresie pozostaje bez zmian."
+    "once_hint": "Tylko dla tej filiżanki. Przepis w ekspresie pozostaje bez zmian.",
+    "save_machine": "Zapisz w ekspresie",
+    "save_hint": "Parzenie dotyczy tylko tej filiżanki. Zapisanie zmienia przepis w ekspresie dla wszystkich.",
+    "confirm_save": "Zmienić {drink} w ekspresie? Dotyczy to także parzenia bezpośrednio na ekspresie.",
+    "reset": "Ustawienia fabryczne",
+    "confirm_reset": "Przywrócić ustawienia fabryczne napoju {drink}? Zmiany w tym przepisie zostaną utracone.",
+    "machine_failed": "Ekspres nie przyjął zmiany. Sprawdź, czy jest gotowy, i spróbuj ponownie."
   },
   "editor": {
     "device": "Urządzenie",

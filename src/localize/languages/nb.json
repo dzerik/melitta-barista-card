@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Rediger: {drink}",
-    "once_hint": "Bare for denne koppen. Oppskriften på maskinen forblir uendret."
+    "once_hint": "Bare for denne koppen. Oppskriften på maskinen forblir uendret.",
+    "save_machine": "Lagre på maskinen",
+    "save_hint": "Bryggingen gjelder bare denne koppen. Lagring endrer oppskriften på maskinen for alle.",
+    "confirm_save": "Vil du endre {drink} på maskinen? Det gjelder også ved brygging direkte på maskinen.",
+    "reset": "Fabrikkinnstillinger",
+    "confirm_reset": "Vil du tilbakestille {drink} til fabrikkinnstillingene? Endringene i oppskriften går tapt.",
+    "machine_failed": "Maskinen godtok ikke endringen. Kontroller at den er klar, og prøv igjen."
   },
   "editor": {
     "device": "Enhet",

@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Uredi: {drink}",
-    "once_hint": "Samo za to skodelico. Recept na aparatu ostane nespremenjen."
+    "once_hint": "Samo za to skodelico. Recept na aparatu ostane nespremenjen.",
+    "save_machine": "Shrani v aparat",
+    "save_hint": "Priprava velja samo za to skodelico. Shranjevanje spremeni recept v aparatu za vse.",
+    "confirm_save": "Želite spremeniti {drink} v aparatu? To velja tudi za pripravo na samem aparatu.",
+    "reset": "Tovarniške nastavitve",
+    "confirm_reset": "Želite ponastaviti {drink} na tovarniške nastavitve? Spremembe tega recepta bodo izgubljene.",
+    "machine_failed": "Aparat ni sprejel spremembe. Preverite, ali je pripravljen, in poskusite znova."
   },
   "editor": {
     "device": "Naprava",

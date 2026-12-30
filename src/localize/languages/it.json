@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Modifica: {drink}",
-    "once_hint": "Solo per questa tazza. La ricetta sulla macchina resta invariata."
+    "once_hint": "Solo per questa tazza. La ricetta sulla macchina resta invariata.",
+    "save_machine": "Salva sulla macchina",
+    "save_hint": "La preparazione vale solo per questa tazza. Salvando, la ricetta sulla macchina cambia per tutti.",
+    "confirm_save": "Modificare {drink} sulla macchina? Vale anche per le preparazioni avviate dalla macchina stessa.",
+    "reset": "Impostazioni di fabbrica",
+    "confirm_reset": "Ripristinare le impostazioni di fabbrica di {drink}? Le modifiche a questa ricetta andranno perse.",
+    "machine_failed": "La macchina non ha accettato la modifica. Verifica che sia pronta e riprova."
   },
   "editor": {
     "device": "Dispositivo",

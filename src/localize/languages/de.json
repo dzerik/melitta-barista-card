@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Bearbeiten: {drink}",
-    "once_hint": "Nur für diese Tasse. Das Rezept auf der Maschine bleibt unverändert."
+    "once_hint": "Nur für diese Tasse. Das Rezept auf der Maschine bleibt unverändert.",
+    "save_machine": "Auf der Maschine speichern",
+    "save_hint": "Brühen gilt nur für diese Tasse. Speichern ändert das Rezept auf der Maschine für alle.",
+    "confirm_save": "{drink} auf der Maschine ändern? Das gilt dann auch beim Brühen direkt am Gerät.",
+    "reset": "Werkseinstellung",
+    "confirm_reset": "{drink} auf Werkseinstellung zurücksetzen? Die Änderungen an diesem Rezept gehen verloren.",
+    "machine_failed": "Die Maschine hat die Änderung nicht übernommen. Prüfe, ob sie bereit ist, und versuche es noch einmal."
   },
   "editor": {
     "device": "Gerät",

@@ -1315,6 +1315,34 @@ export const cardStyles = css`
     color: var(--mbc-text2);
   }
 
+  /* -- Question before writing a machine recipe -- */
+  .change-question { margin: 0; line-height: 1.45; color: var(--mbc-text); }
+  .change-group { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--mbc-border); }
+  .change-group h4 { margin: 0 0 4px; font-size: 0.8em; font-weight: 500; color: var(--mbc-text2); }
+  .change-group dl { margin: 0; }
+  .change-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding: 6px 0;
+    font-size: 0.9em;
+  }
+  .change-row dt { color: var(--mbc-text2); }
+  .change-row dd {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .change-row del { color: var(--mbc-text2); text-decoration: none; }
+  .change-row ins { color: var(--mbc-text); font-weight: 600; text-decoration: none; }
+  .change-row ha-icon { --mdc-icon-size: calc(var(--mbc-scale, 1) * 14px); color: var(--mbc-text2); }
+  .change-error { margin: 16px 0 0; font-size: 0.85em; line-height: 1.4; color: var(--error-color, #db4437); }
+
   /* -- Recipe details -- */
   .details-ingredients { list-style: none; margin: 0; padding: 0; }
   .details-ingredient { padding: 14px 0; border-top: 1px solid var(--mbc-border); }
@@ -1346,10 +1374,13 @@ export const cardStyles = css`
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 8px;
     padding: 12px 16px;
     border-top: 1px solid var(--mbc-border);
   }
+  /* Two long labels: side by side where they fit, otherwise full width below each other. */
+  .edit-footer.wide > button { flex: 1 1 auto; padding-block: 10px; }
   .edit-btn-cancel {
     padding: 8px 16px;
     border-radius: 8px;
@@ -1363,6 +1394,23 @@ export const cardStyles = css`
     transition: all 0.15s;
   }
   .edit-btn-cancel:hover { background: var(--mbc-surface); }
+  .edit-btn-cancel:disabled, .edit-btn-reset:disabled { opacity: 0.4; cursor: not-allowed; }
+  .edit-btn-reset {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 20px auto 0;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--mbc-text2);
+    font: inherit;
+    font-size: 0.8em;
+    cursor: pointer;
+  }
+  .edit-btn-reset:hover:not(:disabled) { background: var(--mbc-surface); }
+  .edit-btn-reset ha-icon { --mdc-icon-size: calc(var(--mbc-scale, 1) * 16px); }
   .edit-btn-save {
     padding: 8px 16px;
     border-radius: 8px;

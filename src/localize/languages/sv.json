@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Redigera: {drink}",
-    "once_hint": "Bara för den här koppen. Receptet på maskinen ändras inte."
+    "once_hint": "Bara för den här koppen. Receptet på maskinen ändras inte.",
+    "save_machine": "Spara på maskinen",
+    "save_hint": "Bryggningen gäller bara den här koppen. När du sparar ändras receptet på maskinen för alla.",
+    "confirm_save": "Vill du ändra {drink} på maskinen? Det gäller även vid bryggning direkt på maskinen.",
+    "reset": "Fabriksinställningar",
+    "confirm_reset": "Vill du återställa {drink} till fabriksinställningarna? Ändringarna i receptet går förlorade.",
+    "machine_failed": "Maskinen godtog inte ändringen. Kontrollera att den är redo och försök igen."
   },
   "editor": {
     "device": "Enhet",

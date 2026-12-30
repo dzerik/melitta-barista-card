@@ -260,7 +260,13 @@
   },
   "edit_dialog": {
     "title": "Edit: {drink}",
-    "once_hint": "For this cup only. The recipe on the machine stays unchanged."
+    "once_hint": "For this cup only. The recipe on the machine stays unchanged.",
+    "save_machine": "Save on machine",
+    "save_hint": "Brewing is for this cup only. Saving changes the recipe on the machine for everyone.",
+    "confirm_save": "Change {drink} on the machine? This also applies when brewing at the machine itself.",
+    "reset": "Factory settings",
+    "confirm_reset": "Reset {drink} to factory settings? Changes to this recipe will be lost.",
+    "machine_failed": "The machine did not accept the change. Check that it is ready and try again."
   },
   "editor": {
     "device": "Device",

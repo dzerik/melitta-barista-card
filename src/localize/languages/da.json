@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Rediger: {drink}",
-    "once_hint": "Kun til denne kop. Opskriften på maskinen forbliver uændret."
+    "once_hint": "Kun til denne kop. Opskriften på maskinen forbliver uændret.",
+    "save_machine": "Gem på maskinen",
+    "save_hint": "Brygning gælder kun denne kop. Når du gemmer, ændres opskriften på maskinen for alle.",
+    "confirm_save": "Vil du ændre {drink} på maskinen? Det gælder også, når der brygges direkte på maskinen.",
+    "reset": "Fabriksindstillinger",
+    "confirm_reset": "Vil du nulstille {drink} til fabriksindstillingerne? Ændringerne i opskriften går tabt.",
+    "machine_failed": "Maskinen accepterede ikke ændringen. Kontrollér, at den er klar, og prøv igen."
   },
   "editor": {
     "device": "Enhed",

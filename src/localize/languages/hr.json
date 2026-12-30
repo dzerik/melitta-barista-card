@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Uredi: {drink}",
-    "once_hint": "Samo za ovu šalicu. Recept na aparatu ostaje nepromijenjen."
+    "once_hint": "Samo za ovu šalicu. Recept na aparatu ostaje nepromijenjen.",
+    "save_machine": "Spremi na aparat",
+    "save_hint": "Priprema vrijedi samo za ovu šalicu. Spremanje mijenja recept na aparatu za sve.",
+    "confirm_save": "Promijeniti {drink} na aparatu? To vrijedi i za pripremu na samom aparatu.",
+    "reset": "Tvorničke postavke",
+    "confirm_reset": "Vratiti {drink} na tvorničke postavke? Izmjene ovog recepta bit će izgubljene.",
+    "machine_failed": "Aparat nije prihvatio izmjenu. Provjerite je li spreman i pokušajte ponovno."
   },
   "editor": {
     "device": "Uređaj",

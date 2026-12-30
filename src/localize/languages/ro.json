@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Editare: {drink}",
-    "once_hint": "Doar pentru această ceașcă. Rețeta din aparat rămâne neschimbată."
+    "once_hint": "Doar pentru această ceașcă. Rețeta din aparat rămâne neschimbată.",
+    "save_machine": "Salvează pe aparat",
+    "save_hint": "Prepararea este doar pentru această ceașcă. Salvarea schimbă rețeta de pe aparat pentru toți.",
+    "confirm_save": "Modificați {drink} pe aparat? Se aplică și la prepararea direct de pe aparat.",
+    "reset": "Setări din fabrică",
+    "confirm_reset": "Reveniți la setările din fabrică pentru {drink}? Modificările acestei rețete se vor pierde.",
+    "machine_failed": "Aparatul nu a acceptat modificarea. Verificați dacă este pregătit și încercați din nou."
   },
   "editor": {
     "device": "Dispozitiv",

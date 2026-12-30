@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Szerkesztés: {drink}",
-    "once_hint": "Csak ehhez a csészéhez. A gépen lévő recept változatlan marad."
+    "once_hint": "Csak ehhez a csészéhez. A gépen lévő recept változatlan marad.",
+    "save_machine": "Mentés a gépre",
+    "save_hint": "A főzés csak erre a csészére vonatkozik. A mentés mindenki számára módosítja a gépen lévő receptet.",
+    "confirm_save": "Módosítja a gépen ezt: {drink}? Ez a közvetlenül a gépen indított főzésre is érvényes.",
+    "reset": "Gyári beállítások",
+    "confirm_reset": "Visszaállítja a gyári beállításokat ehhez: {drink}? A recept módosításai elvesznek.",
+    "machine_failed": "A gép nem fogadta el a módosítást. Ellenőrizze, hogy készen áll-e, majd próbálja újra."
   },
   "editor": {
     "device": "Eszköz",
