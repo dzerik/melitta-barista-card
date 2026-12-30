@@ -573,26 +573,46 @@ export const cardStyles = css`
   /* Dim the content, not the tile: the hint beside it stays readable. */
   .fav-card[data-unavailable] { cursor: default; }
   .fav-card[data-unavailable] > * { opacity: .45; }
-  /* The changed hint sits over the bottom of its tile as a separate button;
-     the tile reserves the room so the label stays visible. */
-  .fav-changed-wrap > .fav-card { padding-bottom: 36px; }
+  /* The badge takes the corner of the star on recipe tiles. */
+  .fav-badge {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    width: max(36px, calc(var(--mbc-scale, 1) * 36px));
+    height: max(36px, calc(var(--mbc-scale, 1) * 36px));
+    padding: 6px 0 0 6px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+    border: none;
+    background: transparent;
+    color: var(--mbc-star, color-mix(in srgb, #f5b301 60%, var(--mbc-text)));
+    cursor: pointer;
+    appearance: none;
+  }
+  .fav-badge:focus-visible { outline: 2px solid var(--mbc-text); outline-offset: -4px; border-radius: var(--mbc-radius); }
+  .fav-grid[data-sorting] .fav-badge { pointer-events: none; }
+  /* The opened hint takes over its whole tile: text and label never share space. */
+  .fav-tile-wrap[data-hint-open] > .fav-card > * { visibility: hidden; }
   .fav-hint-btn {
     position: absolute;
-    left: 1px;
-    right: 1px;
-    bottom: 1px;
-    z-index: 1;
-    min-height: 32px;
-    padding: 2px 4px 6px;
+    inset: 1px;
+    z-index: 2;
+    padding: 28px 6px 8px;
     border: none;
-    border-radius: 0 0 var(--mbc-radius) var(--mbc-radius);
+    border-radius: calc(var(--mbc-radius) - 1px);
     background: transparent;
+    color: var(--mbc-text);
     font-family: inherit;
+    font-size: .6875em;
+    overflow-wrap: anywhere;
+    overflow-y: auto;
     cursor: pointer;
     appearance: none;
   }
   .fav-hint-btn:focus-visible { outline: 2px solid var(--mbc-text); outline-offset: -2px; }
-  .fav-grid[data-sorting] .fav-hint-btn { pointer-events: none; }
   .fav-notice {
     margin: 4px 12px 8px;
     padding: 8px 12px;

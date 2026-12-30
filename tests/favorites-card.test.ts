@@ -320,9 +320,13 @@ describe("favorite tiles", () => {
     const changed = { ...SNAP, c1: { ...SNAP.c1, portion_ml: 120 } };
     await t.deliver(payload([dkFav("f1", 1, changed)]));
     expect(markup(t.card._renderFavorites())).toContain("Changed at the machine");
-    // Clicks: tile, hint, 2x, sort.
+    // Clicks: tile, badge, 2x, sort; the opened hint follows its badge.
     handlers(t.card._renderFavorites(), "click")[1]();
     await flush();
+    expect(favCalls(t.callWS)).toEqual([]);
+    handlers(t.card._renderFavorites(), "click")[2]();
+    await flush();
+    expect(markup(t.card._renderFavorites())).not.toContain("fav-hint-btn");
     expect(favCalls(t.callWS)).toEqual([
       { type: "melitta_barista/favorites/refresh_snapshot", entry_id: "e1", favorite_id: "f1" }]);
     handlers(t.card._renderFavorites(), "click")[0]();

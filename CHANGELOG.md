@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Fix the "changed at the machine" and "no longer available" hints covering the name of a favorite on narrow screens. The tile now shows a small badge; tapping it opens the full text, and tapping the text applies the change or removes the favorite.
+
 ## [2.19.0] — 2026-12-28
 
 - Show Melitta and Nivona drink statistics in the same grid with classic or glass cups. Keep the actual total separate from overlapping operation counters and expose all readings and timestamps in Details.

@@ -50,6 +50,8 @@ export class FavoritesController {
   tabTouched = false;
   initialSwitchDone = false;
   selectedId: string | null = null;
+  /** The tile whose hint (changed, no longer available) is open. */
+  openHintId: string | null = null;
   sorting = false;
   /** Drag in progress (sort mode): the dragged favorite and the tile under the pointer. */
   dragId: string | null = null;
@@ -182,6 +184,8 @@ export class FavoritesController {
       dragId: this.dragId,
       dropIndex: this.dropIndex,
       onTileClick: (id) => this.tap(id, ui.twoCups),
+      openHintId: this.openHintId,
+      onToggleHint: (id) => this.toggleHint(id),
       onAcceptChange: (id) => this.accept(id),
       onRemove: (id) => this.remove(id),
       onToggleSorting: () => this.toggleSorting(),
@@ -223,11 +227,24 @@ export class FavoritesController {
       this._guard.run(() => api.brewFavorite(hass, entryId, id, twoCups)));
   }
 
+  toggleHint(id: string): void {
+    this.openHintId = this.openHintId === id ? null : id;
+    this._requestUpdate();
+  }
+
+  private _closeHint(): void {
+    if (this.openHintId === null) return;
+    this.openHintId = null;
+    this._requestUpdate();
+  }
+
   accept(id: string): void {
+    this._closeHint();
     this._call((hass, entryId) => api.refreshFavoriteSnapshot(hass, entryId, id));
   }
 
   remove(id: string): void {
+    this._closeHint();
     this._call((hass, entryId) => api.removeFavorite(hass, entryId, id));
   }
 
@@ -263,11 +280,13 @@ export class FavoritesController {
 
   select(id: string): void {
     this.selectedId = id;
+    this.openHintId = null;
     this._onSelect();
     this._requestUpdate();
   }
 
   clearSelection(): void {
+    this._closeHint();
     if (this.selectedId === null) return;
     this.selectedId = null;
     this._requestUpdate();
@@ -314,6 +333,7 @@ export class FavoritesController {
   }
 
   private _endSorting(): void {
+    this.openHintId = null;
     this.sorting = false;
     this.editDraft = null;
     this._clearDrag();

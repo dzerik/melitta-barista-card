@@ -95,7 +95,7 @@ function fakeTile() {
 
 describe("sort mode rendering", () => {
   it("a tap in sort mode neither brews, selects nor accepts a change", () => {
-    const p = props({ changed: { a: true }, missingSnapshot: { b: true } });
+    const p = props({ changed: { a: true }, missingSnapshot: { b: true }, openHintId: "a", onToggleHint: vi.fn() });
     const clicks = handlers(renderFavorites(p), "click");
     const e = { stopPropagation: vi.fn() };
     clicks[0](e); clicks[2](e); clicks[4](e);
