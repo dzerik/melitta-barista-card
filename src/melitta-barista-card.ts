@@ -36,6 +36,8 @@ import {
 } from "./sections/status";
 import { renderDirectKey } from "./sections/directkey";
 import { renderRecipeDetails } from "./sections/recipe-details";
+import { renderMachineQuestion } from "./sections/machine-question";
+import { isMachineRecipe, recipeChanges } from "./machine-recipe";
 import { renderRecipes, renderProfileTabs } from "./sections/recipes";
 import { renderFavorites, renderFavoriteIcon } from "./sections/favorites";
 import { renderFavoriteEditDialog } from "./sections/favorite-edit-dialog";
@@ -137,16 +139,22 @@ export class MelittaBaristaCard extends LitElement {
   @state() private _twoCups = false;
   // Recipe details (long press)
   @state() private _details: (DetailsTarget & { prefix: string; entryId: unknown }) | null = null;
-  // Recipe edit dialog; without a category the draft is brewed once and never saved
+  // Recipe edit dialog; without a category the draft is brewed once or saved on the machine
   @state() private _editDk: {
     category: string | null;
     label: string;
     profileId: number;
     prefix: string;
     entryId: unknown;
+    /** Machine recipe behind the draft, and the favorite it was opened from. */
+    recipeName?: string;
+    favoriteId?: string;
   } | null = null;
   @state() private _editState: RecipeComponents | null = null;
   @state() private _editSaving = false;
+  /** Question shown in place of the form before a machine recipe is written. */
+  @state() private _editAsk: "save" | "reset" | null = null;
+  @state() private _editFailed = false;
 
   // Maintenance
   @state() private _confirmKey: string | null = null;
@@ -423,7 +431,7 @@ export class MelittaBaristaCard extends LitElement {
   protected updated(changedProps: PropertyValues): void {
     // Keys must reach the dialog, not the tile behind it that opened it.
     if ((changedProps.has("_details") && this._details) ||
-        (changedProps.has("_editDk") && this._editDk)) {
+        ((changedProps.has("_editDk") || changedProps.has("_editAsk")) && this._editDk)) {
       this.renderRoot.querySelector<HTMLElement>(".edit-dialog")?.focus();
     }
   }
@@ -819,7 +827,43 @@ export class MelittaBaristaCard extends LitElement {
       });
   }
 
-  /** Brew the adapted machine recipe once; the recipe itself is never written. */
+  /** The machine recipe behind the draft; null when this integration cannot write it. */
+  private _storedRecipe(): { id: number; recipe: RecipeComponents } | null {
+    const name = this._editDk?.recipeName;
+    const raw = name ? this._recipeEntity()?.attributes.recipes?.[name] : undefined;
+    if (!raw?.c1_process || !isMachineRecipe(raw.recipe_id) || !api.canSaveRecipe(this.hass) ||
+        this._contract?.actions?.find(a => a.action === "save_recipe")?.available === false) return null;
+    return { id: raw.recipe_id, recipe: fromRecipeFields(raw) };
+  }
+
+  private _askMachine(ask: "save" | "reset" | null): void {
+    this._editAsk = ask;
+    this._editFailed = false;
+  }
+
+  /** Write the confirmed change, or restore the factory recipe. */
+  private _writeMachineRecipe(): void {
+    const edit = this._editDk;
+    const stored = this._storedRecipe();
+    if (!edit || !this._editState || !this._editAsk || !stored || !this._canSubmitRecipe()) return;
+    const changes = recipeChanges(stored.recipe, this._editState, resolveParameters(this._contract));
+    this._editSaving = true;
+    this._editFailed = false;
+    const call = this._editAsk === "reset"
+      ? api.resetRecipe(this.hass, edit.prefix, stored.id)
+      : api.saveRecipe(this.hass, edit.prefix, stored.id, changes);
+    call.then(() => {
+      // The change came from this favorite, so it needs no "changed" hint.
+      if (edit.favoriteId && this._sameMachine(edit)) this._fav.accept(edit.favoriteId);
+      if (this._editDk === edit) this._closeEditDialog();
+    }, () => {
+      if (this._editDk !== edit) return;
+      this._editSaving = false;
+      this._editFailed = true;
+    });
+  }
+
+  /** Brew the adapted machine recipe once without writing it. */
   private _brewDraft(): void {
     const edit = this._editDk;
     const recipe = this._editState;
@@ -1031,20 +1075,24 @@ export class MelittaBaristaCard extends LitElement {
     this._editSaving = false;
   }
 
-  /** Same dialog for a machine recipe, whose original cannot be written. */
-  private _openAdaptDialog(label: string, recipe: RecipeComponents): void {
+  /** Same dialog for a machine recipe: brew the draft once, or save it on the machine. */
+  private _openAdaptDialog(
+    label: string, recipe: RecipeComponents, recipeName?: string, favoriteId?: string,
+  ): void {
     const prefix = this._getPrefix();
     if (!prefix) return;
-    this._editDk = { category: null, label, profileId: 0,
+    this._editDk = { category: null, label, profileId: 0, recipeName, favoriteId,
       prefix, entryId: this._entity("sensor", "connection")?.attributes.entry_id };
     this._editState = recipe;
     this._editSaving = false;
+    this._askMachine(null);
   }
 
   private _closeEditDialog(): void {
     this._editDk = null;
     this._editState = null;
     this._editSaving = false;
+    this._askMachine(null);
   }
 
   private _updateFs(comp: "c1" | "c2", patch: Partial<ComponentSpec>): void {
@@ -1641,11 +1689,11 @@ export class MelittaBaristaCard extends LitElement {
     }
 
     const recipes = this._recipeEntity()?.attributes.recipes;
-    const catalog = (name: string, label: string, raw?: Record<string, unknown>) => {
+    const catalog = (name: string, label: string, raw?: Record<string, unknown>, favoriteId?: string) => {
       const recipe = this._ownsRecipeEntities(false) && raw && hasRecipeFields(raw) ? fromRecipeFields(raw) : null;
       return {
         label, name, recipe,
-        onEdit: recipe && this._canAdapt(recipe) ? () => this._openAdaptDialog(label, recipe) : null,
+        onEdit: recipe && this._canAdapt(recipe) ? () => this._openAdaptDialog(label, recipe, name, favoriteId) : null,
       };
     };
     if (target.kind === "recipe") {
@@ -1665,7 +1713,7 @@ export class MelittaBaristaCard extends LitElement {
       return { label, recipe: slot?.recipe ?? null, onEdit: fav.available ? slot?.onEdit ?? null : null };
     }
     const raw = liveFor(fav, this._getDirectKeyData(), recipes, this._contract);
-    return catalog(recipeCatalogName(fav, this._contract) ?? label, label, fav.available ? raw : undefined);
+    return catalog(recipeCatalogName(fav, this._contract) ?? label, label, fav.available ? raw : undefined, fav.id);
   }
 
   private _renderDetails() {
@@ -1704,6 +1752,10 @@ export class MelittaBaristaCard extends LitElement {
     const hoppers = (spec: ComponentSpec) => once ? freestyleHoppers(vocab, spec.process) : undefined;
     const preview = freestylePreviewSpec(s);
     const title = localize("edit_dialog.title", { drink: label });
+    const stored = once ? this._storedRecipe() : null;
+    // Compare what is stored, not what is dispensed: a smaller stored amount stays.
+    const changes = stored ? recipeChanges(stored.recipe, this._editState, vocab) : [];
+    const ask = stored && this._editAsk;
 
     return html`
       <div class="edit-overlay" @click=${() => this._closeEditDialog()}>
@@ -1716,14 +1768,19 @@ export class MelittaBaristaCard extends LitElement {
               <ha-icon icon="mdi:close"></ha-icon>
             </button>
           </div>
-          <div class="edit-body">
+          ${ask ? renderMachineQuestion({
+            ask, drink: label, changes,
+            ready: canSubmit, busy: this._editSaving, failed: this._editFailed,
+            onBack: () => this._askMachine(null),
+            onConfirm: () => this._writeMachineRecipe(),
+          }) : html`<div class="edit-body">
             <figure class="edit-cup">
               <div aria-hidden="true">
                 ${renderDrinkIcon(preview, 96, "edit-preview", this._config?.cup_style, "", !preview)}
               </div>
               <figcaption>${localize("freestyle.portion_value", { value: preview?.total_ml ?? 0 })}</figcaption>
             </figure>
-            ${once ? html`<p class="edit-hint">${localize("edit_dialog.once_hint")}</p>` : nothing}
+            ${once ? html`<p class="edit-hint">${localize(stored ? "edit_dialog.save_hint" : "edit_dialog.once_hint")}</p>` : nothing}
             ${renderComponentForm({
               title: localize("freestyle.component", { n: 1 }),
               containerClass: "edit-component",
@@ -1746,11 +1803,21 @@ export class MelittaBaristaCard extends LitElement {
               vocab,
               onChange: (patch) => this._updateEdit("c2", patch),
             })}
+            ${stored ? html`
+              <button type="button" class="edit-btn-reset" data-action="reset-machine" ?disabled=${!canSubmit}
+                @click=${() => this._askMachine("reset")}>
+                <ha-icon icon="mdi:restore"></ha-icon>${localize("edit_dialog.reset")}
+              </button>` : nothing}
           </div>
-          <div class="edit-footer">
-            <button class="edit-btn-cancel" @click=${() => this._closeEditDialog()}>
-              ${localize("common.cancel")}
-            </button>
+          <div class="edit-footer ${stored ? "wide" : ""}">
+            ${stored ? html`
+              <button type="button" class="edit-btn-cancel" data-action="save-machine"
+                ?disabled=${!canSubmit || !changes.length} @click=${() => this._askMachine("save")}>
+                ${localize("edit_dialog.save_machine")}
+              </button>` : html`
+              <button class="edit-btn-cancel" @click=${() => this._closeEditDialog()}>
+                ${localize("common.cancel")}
+              </button>`}
             ${once ? html`
               <button type="button" class="edit-btn-save" ?disabled=${!canSubmit} @click=${() => this._brewDraft()}>
                 ${localize("freestyle.brew_named", { name: label })}
@@ -1759,7 +1826,7 @@ export class MelittaBaristaCard extends LitElement {
                 @click=${() => this._saveDirectkey()}>
                 ${this._editSaving ? "..." : localize("common.save")}
               </button>`}
-          </div>
+          </div>`}
         </div>
       </div>
     `;

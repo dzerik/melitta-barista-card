@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Düzenle: {drink}",
-    "once_hint": "Yalnızca bu fincan için. Makinedeki tarif değişmez."
+    "once_hint": "Yalnızca bu fincan için. Makinedeki tarif değişmez.",
+    "save_machine": "Makineye kaydet",
+    "save_hint": "Hazırlama yalnızca bu fincan içindir. Kaydetmek, makinedeki tarifi herkes için değiştirir.",
+    "confirm_save": "{drink} makinede değiştirilsin mi? Bu, doğrudan makineden hazırlarken de geçerli olur.",
+    "reset": "Fabrika ayarları",
+    "confirm_reset": "{drink} fabrika ayarlarına sıfırlansın mı? Bu tarifteki değişiklikler kaybolur.",
+    "machine_failed": "Makine değişikliği kabul etmedi. Hazır olduğundan emin olup yeniden deneyin."
   },
   "editor": {
     "device": "Cihaz",

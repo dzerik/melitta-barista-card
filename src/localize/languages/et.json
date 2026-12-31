@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Muuda: {drink}",
-    "once_hint": "Ainult selle tassi jaoks. Masinas olev retsept jääb muutmata."
+    "once_hint": "Ainult selle tassi jaoks. Masinas olev retsept jääb muutmata.",
+    "save_machine": "Salvesta masinasse",
+    "save_hint": "Valmistamine kehtib ainult selle tassi kohta. Salvestamine muudab masinas olevat retsepti kõigi jaoks.",
+    "confirm_save": "Kas muuta masinas jooki {drink}? See kehtib ka otse masinal valmistades.",
+    "reset": "Tehaseseaded",
+    "confirm_reset": "Kas taastada joogi {drink} tehaseseaded? Selle retsepti muudatused lähevad kaotsi.",
+    "machine_failed": "Masin ei võtnud muudatust vastu. Kontrollige, kas see on valmis, ja proovige uuesti."
   },
   "editor": {
     "device": "Seade",

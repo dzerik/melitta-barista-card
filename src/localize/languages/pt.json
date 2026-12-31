@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Editar: {drink}",
-    "once_hint": "Só para esta chávena. A receita da máquina não é alterada."
+    "once_hint": "Só para esta chávena. A receita da máquina não é alterada.",
+    "save_machine": "Guardar na máquina",
+    "save_hint": "A preparação é só para esta chávena. Guardar altera a receita na máquina para todos.",
+    "confirm_save": "Alterar {drink} na máquina? Também se aplica à preparação feita na própria máquina.",
+    "reset": "Definições de fábrica",
+    "confirm_reset": "Repor as definições de fábrica de {drink}? As alterações a esta receita serão perdidas.",
+    "machine_failed": "A máquina não aceitou a alteração. Verifique se está pronta e tente novamente."
   },
   "editor": {
     "device": "Dispositivo",

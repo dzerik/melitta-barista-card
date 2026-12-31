@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Upraviť: {drink}",
-    "once_hint": "Len pre túto šálku. Recept v kávovare zostane nezmenený."
+    "once_hint": "Len pre túto šálku. Recept v kávovare zostane nezmenený.",
+    "save_machine": "Uložiť do kávovaru",
+    "save_hint": "Príprava platí len pre túto šálku. Uloženie zmení recept v kávovare pre všetkých.",
+    "confirm_save": "Zmeniť {drink} v kávovare? Platí to aj pri príprave priamo na kávovare.",
+    "reset": "Továrenské nastavenia",
+    "confirm_reset": "Obnoviť továrenské nastavenia nápoja {drink}? Zmeny tohto receptu sa stratia.",
+    "machine_failed": "Kávovar zmenu neprijal. Skontrolujte, či je pripravený, a skúste to znova."
   },
   "editor": {
     "device": "Zariadenie",

@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Bewerken: {drink}",
-    "once_hint": "Alleen voor dit kopje. Het recept op de machine blijft ongewijzigd."
+    "once_hint": "Alleen voor dit kopje. Het recept op de machine blijft ongewijzigd.",
+    "save_machine": "Opslaan op het apparaat",
+    "save_hint": "Zetten geldt alleen voor deze kop. Opslaan wijzigt het recept op het apparaat voor iedereen.",
+    "confirm_save": "{drink} op het apparaat wijzigen? Dit geldt ook als je direct op het apparaat zet.",
+    "reset": "Fabrieksinstellingen",
+    "confirm_reset": "{drink} terugzetten naar de fabrieksinstellingen? De wijzigingen in dit recept gaan verloren.",
+    "machine_failed": "Het apparaat heeft de wijziging niet geaccepteerd. Controleer of het klaar is en probeer het opnieuw."
   },
   "editor": {
     "device": "Apparaat",

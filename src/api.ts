@@ -5,6 +5,7 @@
 import type { HomeAssistant } from "custom-card-helpers";
 import { freestyleHoppers, type ResolvedParameters } from "./contract-wiring";
 import { SERVICE_DOMAIN } from "./const";
+import type { RecipeChange } from "./machine-recipe";
 import { toServicePayload, type RecipeComponents } from "./recipe";
 import type { FavoriteSource, FavoritesPayload } from "./favorites";
 import type { SommelierFavorite, SommelierHoppers, SommelierQuickRecipe } from "./types";
@@ -87,6 +88,30 @@ export function saveDirectkey(
     category,
     profile_id: profileId,
     ...toServicePayload(rc),
+  });
+}
+
+/** Integrations before `save_recipe` can only brew a changed machine recipe. */
+export function canSaveRecipe(hass: HomeAssistant): boolean {
+  return Boolean(hass.services?.[SERVICE_DOMAIN]?.save_recipe);
+}
+
+/** Change single fields of a machine recipe; the machine keeps all others. */
+export function saveRecipe(
+  hass: HomeAssistant, prefix: string, recipeId: number, changes: RecipeChange[],
+): Promise<unknown> {
+  return hass.callService(SERVICE_DOMAIN, "save_recipe", {
+    entity_id: `button.${prefix}_brew`,
+    recipe_id: recipeId,
+    ...Object.fromEntries(changes.map(({ field, to }) => [field, to])),
+  });
+}
+
+/** Restore the factory settings of one machine recipe. */
+export function resetRecipe(hass: HomeAssistant, prefix: string, recipeId: number): Promise<unknown> {
+  return hass.callService(SERVICE_DOMAIN, "reset_recipe", {
+    entity_id: `button.${prefix}_brew`,
+    recipe_id: recipeId,
   });
 }
 

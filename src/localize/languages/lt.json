@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Redaguoti: {drink}",
-    "once_hint": "Tik šiam puodeliui. Aparate esantis receptas nesikeičia."
+    "once_hint": "Tik šiam puodeliui. Aparate esantis receptas nesikeičia.",
+    "save_machine": "Išsaugoti aparate",
+    "save_hint": "Ruošimas galioja tik šiam puodeliui. Išsaugojus receptas aparate pasikeis visiems.",
+    "confirm_save": "Pakeisti {drink} aparate? Tai galios ir ruošiant tiesiogiai aparatu.",
+    "reset": "Gamykliniai nustatymai",
+    "confirm_reset": "Atkurti gamyklinius {drink} nustatymus? Šio recepto pakeitimai bus prarasti.",
+    "machine_failed": "Aparatas nepriėmė pakeitimo. Patikrinkite, ar jis parengtas, ir bandykite dar kartą."
   },
   "editor": {
     "device": "Įrenginys",

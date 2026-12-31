@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Save an adapted machine recipe on the machine, or restore its factory settings, from the editor. The card first lists what will change and asks for confirmation, because the recipe changes for everyone and at the machine itself. A favorite opened this way takes over the saved recipe. Needs an integration with the `save_recipe` action; otherwise the editor keeps brewing the draft once.
+
 ## [2.21.2-beta.1] — 2026-12-30
 
 - First beta with corner badges for changed and unavailable favorites (#24, thanks @PPP01). Opening the hint clears the drink selection and disables the covered tile. Escape returns focus to the badge.

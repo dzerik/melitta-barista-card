@@ -209,7 +209,13 @@
   },
   "edit_dialog": {
     "title": "Muokkaa: {drink}",
-    "once_hint": "Vain tätä kuppia varten. Koneen resepti pysyy ennallaan."
+    "once_hint": "Vain tätä kuppia varten. Koneen resepti pysyy ennallaan.",
+    "save_machine": "Tallenna koneeseen",
+    "save_hint": "Valmistus koskee vain tätä kuppia. Tallennus muuttaa koneen reseptin kaikille.",
+    "confirm_save": "Muutetaanko {drink} koneessa? Muutos koskee myös suoraan koneella valmistamista.",
+    "reset": "Tehdasasetukset",
+    "confirm_reset": "Palautetaanko juoman {drink} tehdasasetukset? Reseptiin tehdyt muutokset menetetään.",
+    "machine_failed": "Kone ei hyväksynyt muutosta. Tarkista, että se on valmis, ja yritä uudelleen."
   },
   "editor": {
     "device": "Laite",
